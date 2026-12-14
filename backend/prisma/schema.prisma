@@ -1,0 +1,420 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ===============================
+// ENUMS
+// ===============================
+
+enum InstituteStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum InstituteType {
+  COACHING
+  TUITION
+  COMPUTER_INSTITUTE
+  OTHER
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  RAZORPAY
+}
+
+enum AuditActorType {
+  SUPER_ADMIN
+  INSTITUTE_USER
+  SYSTEM
+}
+
+// ===============================
+// SUPER ADMIN
+// ===============================
+
+model SuperAdmin {
+  id            Int                      @id @default(autoincrement())
+  name          String                   @db.VarChar(120)
+  email         String                   @unique @db.VarChar(150)
+  password      String                   @db.VarChar(255)
+  isActive      Boolean                  @default(true) @map("is_active")
+  lastLoginAt   DateTime?                @map("last_login_at")
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  updatedAt     DateTime                 @updatedAt @map("updated_at")
+  loginAttempts SuperAdminLoginAttempt[]
+
+  auditLogs          AuditLog[]
+  superAdminSessions SuperAdminSession[]
+
+  @@map("super_admins")
+}
+
+// ===============================
+// INSTITUTES
+// ===============================
+
+model Institute {
+  id                     Int                     @id @default(autoincrement())
+  name                   String                  @db.VarChar(150)
+  instituteCode          String                  @unique @map("institute_code") @db.VarChar(30)
+  slug                   String                  @unique @db.VarChar(180)
+  email                  String?                 @db.VarChar(150)
+  phone                  String?                 @db.VarChar(20)
+  address                String?                 @db.VarChar(255)
+  city                   String?                 @db.VarChar(100)
+  state                  String?                 @db.VarChar(100)
+  instituteType          InstituteType           @default(COACHING) @map("institute_type")
+  status                 InstituteStatus         @default(ACTIVE)
+  platformNotifications  PlatformNotification[]
+  notificationRecipients NotificationRecipient[]
+  createdAt              DateTime                @default(now()) @map("created_at")
+  updatedAt              DateTime                @updatedAt @map("updated_at")
+
+  users                User[]
+  subscriptions        Subscription[]
+  subscriptionPayments SubscriptionPayment[]
+  paymentGateway       PaymentGateway?
+  auditLogs            AuditLog[]
+  supportTickets       SupportTicket[]
+
+  @@index([status])
+  @@index([name])
+  @@map("institutes")
+}
+
+// ===============================
+// INSTITUTE USERS
+// ===============================
+
+model User {
+  id                 Int       @id @default(autoincrement())
+  instituteId        Int       @map("institute_id")
+  name               String    @db.VarChar(120)
+  email              String    @db.VarChar(150)
+  password           String    @db.VarChar(255)
+  role               UserRole  @default(OWNER)
+  isActive           Boolean   @default(true) @map("is_active")
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  lastLoginAt        DateTime? @map("last_login_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@unique([instituteId, email])
+  @@index([instituteId, role])
+  @@map("users")
+}
+
+// ===============================
+// SUBSCRIPTION PLANS
+// ===============================
+
+model Plan {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(100)
+  slug         String   @unique @db.VarChar(100)
+  description  String?  @db.Text
+  price        Decimal  @db.Decimal(10, 2)
+  durationDays Int      @map("duration_days")
+  maxStudents  Int?     @map("max_students")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+// ===============================
+// INSTITUTE SUBSCRIPTIONS
+// ===============================
+
+model Subscription {
+  id          Int                @id @default(autoincrement())
+  instituteId Int                @map("institute_id")
+  planId      Int                @map("plan_id")
+  status      SubscriptionStatus @default(TRIAL)
+  startDate   DateTime           @map("start_date")
+  endDate     DateTime           @map("end_date")
+  amount      Decimal            @db.Decimal(10, 2)
+  autoRenew   Boolean            @default(false) @map("auto_renew")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  institute Institute             @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  plan      Plan                  @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments  SubscriptionPayment[]
+
+  @@index([instituteId, status])
+  @@index([endDate])
+  @@map("subscriptions")
+}
+
+// ===============================
+// SUBSCRIPTION PAYMENTS
+// ===============================
+
+model SubscriptionPayment {
+  id             Int             @id @default(autoincrement())
+  instituteId    Int             @map("institute_id")
+  subscriptionId Int             @map("subscription_id")
+  amount         Decimal         @db.Decimal(10, 2)
+  currency       String          @default("INR") @db.VarChar(10)
+  status         PaymentStatus   @default(CREATED)
+  provider       PaymentProvider @default(RAZORPAY)
+  orderId        String?         @unique @map("order_id") @db.VarChar(150)
+  paymentId      String?         @unique @map("payment_id") @db.VarChar(150)
+  transactionId  String?         @map("transaction_id") @db.VarChar(150)
+  paidAt         DateTime?       @map("paid_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  institute    Institute    @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([instituteId, status])
+  @@index([subscriptionId])
+  @@map("subscription_payments")
+}
+
+// ===============================
+// INSTITUTE PAYMENT GATEWAY
+// ===============================
+
+model PaymentGateway {
+  id                     Int             @id @default(autoincrement())
+  instituteId            Int             @unique @map("institute_id")
+  provider               PaymentProvider @default(RAZORPAY)
+  keyId                  String?         @map("key_id") @db.VarChar(150)
+  keySecretEncrypted     String?         @map("key_secret_encrypted") @db.Text
+  webhookSecretEncrypted String?         @map("webhook_secret_encrypted") @db.Text
+  isTestMode             Boolean         @default(true) @map("is_test_mode")
+  isActive               Boolean         @default(false) @map("is_active")
+  createdAt              DateTime        @default(now()) @map("created_at")
+  updatedAt              DateTime        @updatedAt @map("updated_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@map("payment_gateways")
+}
+
+// ===============================
+// AUDIT LOGS
+// ===============================
+
+model AuditLog {
+  id           Int            @id @default(autoincrement())
+  actorType    AuditActorType @map("actor_type")
+  superAdminId Int?           @map("super_admin_id")
+  instituteId  Int?           @map("institute_id")
+  action       String         @db.VarChar(150)
+  entityType   String?        @map("entity_type") @db.VarChar(100)
+  entityId     Int?           @map("entity_id")
+  description  String?        @db.Text
+  ipAddress    String?        @map("ip_address") @db.VarChar(50)
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  superAdmin SuperAdmin? @relation(fields: [superAdminId], references: [id], onDelete: SetNull)
+  institute  Institute?  @relation(fields: [instituteId], references: [id], onDelete: SetNull)
+
+  @@index([actorType])
+  @@index([superAdminId])
+  @@index([instituteId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model PlatformSetting {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique @db.VarChar(100)
+  value       String   @db.Text
+  category    String   @default("GENERAL") @db.VarChar(50)
+  description String?  @db.Text
+  isPublic    Boolean  @default(false)
+  updatedById Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@map("platform_settings")
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model PlatformNotification {
+  id          Int                  @id @default(autoincrement())
+  title       String               @db.VarChar(200)
+  message     String               @db.Text
+  type        NotificationType     @default(INFO)
+  priority    NotificationPriority @default(NORMAL)
+  targetType  String               @default("ALL") @db.VarChar(30)
+  instituteId Int?
+  createdById Int?
+  isActive    Boolean              @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  institute  Institute?              @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  recipients NotificationRecipient[]
+
+  @@index([instituteId])
+  @@index([createdAt])
+  @@index([isActive])
+  @@map("platform_notifications")
+}
+
+model NotificationRecipient {
+  id             Int       @id @default(autoincrement())
+  notificationId Int
+  instituteId    Int
+  isRead         Boolean   @default(false)
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  notification PlatformNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  institute    Institute            @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, instituteId])
+  @@index([instituteId, isRead])
+  @@map("notification_recipients")
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_RESPONSE
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum SupportTicketCategory {
+  TECHNICAL
+  BILLING
+  SUBSCRIPTION
+  ACCOUNT
+  OTHER
+}
+
+model SupportTicket {
+  id           Int                   @id @default(autoincrement())
+  ticketNumber String                @unique @db.VarChar(30)
+  instituteId  Int
+  subject      String                @db.VarChar(200)
+  description  String                @db.Text
+  category     SupportTicketCategory @default(OTHER)
+  priority     SupportTicketPriority @default(MEDIUM)
+  status       SupportTicketStatus   @default(OPEN)
+  assignedToId Int?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  resolvedAt   DateTime?
+
+  institute Institute            @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  replies   SupportTicketReply[]
+
+  @@index([instituteId])
+  @@index([status])
+  @@index([priority])
+  @@index([assignedToId])
+  @@index([createdAt])
+  @@map("support_tickets")
+}
+
+model SupportTicketReply {
+  id         Int      @id @default(autoincrement())
+  ticketId   Int
+  senderType String   @db.VarChar(30)
+  senderId   Int
+  message    String   @db.Text
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([senderType, senderId])
+  @@map("support_ticket_replies")
+}
+
+model SuperAdminSession {
+  id           String    @id @default(cuid())
+  superAdminId Int
+  ipAddress    String?   @db.VarChar(191)
+  userAgent    String?   @db.Text
+  lastActiveAt DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  superAdmin SuperAdmin @relation(fields: [superAdminId], references: [id], onDelete: Cascade)
+
+  @@index([superAdminId, revokedAt])
+  @@index([expiresAt])
+  @@map("super_admin_sessions")
+}
+
+model SuperAdminLoginAttempt {
+  id           Int         @id @default(autoincrement())
+  email        String      @db.VarChar(191)
+  ipAddress    String?     @db.VarChar(191)
+  userAgent    String?     @db.Text
+  isSuccessful Boolean     @default(false)
+  attemptedAt  DateTime    @default(now())
+  superAdmin   SuperAdmin? @relation(fields: [superAdminId], references: [id])
+  superAdminId Int?
+
+  @@index([email, attemptedAt])
+  @@index([ipAddress, attemptedAt])
+  @@map("super_admin_login_attempts")
+}
