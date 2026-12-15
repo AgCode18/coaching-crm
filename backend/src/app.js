@@ -27,13 +27,11 @@ import instituteAttendanceRoutes from "./routes/instituteAttendance.routes.js";
 import instituteFeeRoutes from "./routes/instituteFee.routes.js";
 import instituteFeePaymentRoutes from "./routes/instituteFeePayment.routes.js";
 import institutePaymentGatewayRoutes from "./routes/institutePaymentGateway.routes.js";
+import instituteExpenseRoutes from "./routes/instituteExpense.routes.js";
+import instituteReportRoutes from "./routes/instituteReport.routes.js";
+import instituteNotificationRoutes from "./routes/instituteNotification.routes.js";
+import instituteSupportTicketRoutes from "./routes/instituteSupportTicket.routes.js";
 
-
-
-
-
-
-  
 const app = express();
 
 app.use(
@@ -84,5 +82,11 @@ app.use("/api/institute/batches", instituteBatchRoutes);
 app.use("/api/institute/attendance", instituteAttendanceRoutes);
 app.use("/api/institute/fees", instituteFeeRoutes);
 app.use("/api/institute/fee-payments", instituteFeePaymentRoutes);
+app.use("/api/institute/payment-gateway", institutePaymentGatewayRoutes);
+app.use("/api/institute/expenses", instituteExpenseRoutes);
+app.use("/api/institute/reports", instituteReportRoutes);
+app.use("/api/institute/notifications", instituteNotificationRoutes);
+
+app.use("/api/institute/support-tickets", instituteSupportTicketRoutes);
 
 export default app;
