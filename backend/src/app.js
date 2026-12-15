@@ -31,7 +31,12 @@ import instituteExpenseRoutes from "./routes/instituteExpense.routes.js";
 import instituteReportRoutes from "./routes/instituteReport.routes.js";
 import instituteNotificationRoutes from "./routes/instituteNotification.routes.js";
 import instituteSupportTicketRoutes from "./routes/instituteSupportTicket.routes.js";
+import instituteSettingsRoutes from "./routes/instituteSettings.routes.js";
+import instituteSubscriptionRoutes from "./routes/instituteSubscription.routes.js";
+import instituteSubscriptionPaymentRoutes from "./routes/instituteSubscriptionPayment.routes.js";
 
+import instituteOnlineFeePaymentRoutes from "./routes/instituteOnlineFeePayment.routes.js";
+import instituteAdminOnlineFeePaymentRoutes from "./routes/instituteAdminOnlineFeePayment.routes.js";
 const app = express();
 
 app.use(
@@ -86,7 +91,20 @@ app.use("/api/institute/payment-gateway", institutePaymentGatewayRoutes);
 app.use("/api/institute/expenses", instituteExpenseRoutes);
 app.use("/api/institute/reports", instituteReportRoutes);
 app.use("/api/institute/notifications", instituteNotificationRoutes);
-
+app.use("/api/institute/settings", instituteSettingsRoutes);
 app.use("/api/institute/support-tickets", instituteSupportTicketRoutes);
+app.use("/api/institute/subscription", instituteSubscriptionRoutes);
+
+app.use(
+  "/api/institute/subscription/payment",
+  instituteSubscriptionPaymentRoutes,
+);
+
+app.use("/api/institute/online-fee-payment", instituteOnlineFeePaymentRoutes);
+app.use(
+  "/api/institute/admin-online-fee-payment",
+  instituteAdminOnlineFeePaymentRoutes,
+);
+
 
 export default app;

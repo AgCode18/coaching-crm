@@ -104,6 +104,7 @@ model Institute {
   paymentGateway       PaymentGateway?
   auditLogs            AuditLog[]
   supportTickets       SupportTicket[]
+  settings             InstituteSetting?
 
   @@index([status])
   @@index([name])
@@ -417,4 +418,37 @@ model SuperAdminLoginAttempt {
   @@index([email, attemptedAt])
   @@index([ipAddress, attemptedAt])
   @@map("super_admin_login_attempts")
+}
+
+model InstituteSetting {
+  id          Int @id @default(autoincrement())
+  instituteId Int @unique
+
+  // General Preferences
+  timezone     String @default("Asia/Kolkata")
+  currency     String @default("INR")
+  dateFormat   String @default("DD-MM-YYYY")
+  timeFormat   String @default("12H")
+  weekStartsOn String @default("MONDAY")
+
+  // Attendance Settings
+  allowBackdatedAttendance Boolean @default(false)
+  requireAttendanceRemarks Boolean @default(false)
+
+  // Fee Settings
+  allowPartialPayments Boolean @default(true)
+  sendFeeReminders     Boolean @default(true)
+  reminderDaysBefore   Int     @default(3)
+
+  // Notification Preferences
+  inAppNotifications Boolean @default(true)
+  emailNotifications Boolean @default(false)
+  smsNotifications   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@map("institute_settings")
 }
