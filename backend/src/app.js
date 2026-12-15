@@ -15,11 +15,25 @@ import superAdminSupportTicketRoutes from "./routes/superAdminSupportTicket.rout
 import superAdminReportRoutes from "./routes/superAdminReport.routes.js";
 import superAdminSecurityRoutes from "./routes/superAdminSecurity.routes.js";
 
+// Institues Routes
+import instituteAuthRoutes from "./routes/instituteAuth.routes.js";
+import instituteDashboardRoutes from "./routes/instituteDashboard.routes.js";
+import instituteProfileRoutes from "./routes/instituteProfile.routes.js";
+import instituteStaffRoutes from "./routes/instituteStaff.routes.js";
+import instituteStudentRoutes from "./routes/instituteStudent.routes.js";
+import instituteCourseRoutes from "./routes/instituteCourse.routes.js";
+import instituteBatchRoutes from "./routes/instituteBatch.routes.js";
+import instituteAttendanceRoutes from "./routes/instituteAttendance.routes.js";
+import instituteFeeRoutes from "./routes/instituteFee.routes.js";
+import instituteFeePaymentRoutes from "./routes/instituteFeePayment.routes.js";
+import institutePaymentGatewayRoutes from "./routes/institutePaymentGateway.routes.js";
 
 
 
 
 
+
+  
 const app = express();
 
 app.use(
@@ -56,10 +70,19 @@ app.use("/api/public/platform", platformPublicRoutes);
 app.use("/api/super-admin/profile", superAdminProfileRoutes);
 app.use("/api/super-admin/notifications", superAdminNotificationRoutes);
 app.use("/api/super-admin/support-tickets", superAdminSupportTicketRoutes);
-app.use(
-  "/api/super-admin/reports",
-  superAdminReportRoutes
-);
+app.use("/api/super-admin/reports", superAdminReportRoutes);
 app.use("/api/super-admin/security", superAdminSecurityRoutes);
+
+// Institues Routes
+app.use("/api/institute/auth", instituteAuthRoutes);
+app.use("/api/institute/dashboard", instituteDashboardRoutes);
+app.use("/api/institute/profile", instituteProfileRoutes);
+app.use("/api/institute/staff", instituteStaffRoutes);
+app.use("/api/institute/students", instituteStudentRoutes);
+app.use("/api/institute/courses", instituteCourseRoutes);
+app.use("/api/institute/batches", instituteBatchRoutes);
+app.use("/api/institute/attendance", instituteAttendanceRoutes);
+app.use("/api/institute/fees", instituteFeeRoutes);
+app.use("/api/institute/fee-payments", instituteFeePaymentRoutes);
 
 export default app;
