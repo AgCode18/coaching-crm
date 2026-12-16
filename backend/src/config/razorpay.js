@@ -19,3 +19,5 @@ export const getRazorpayClient = () => {
 
   return razorpay;
 };
+
+export default razorpay

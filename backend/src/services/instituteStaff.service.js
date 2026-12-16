@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 
 import prisma from "../config/prisma.js";
-import { ApiError } from "../lib/ApiError.js";
+import  ApiError  from "../lib/ApiError.js";
 
 // Generate temporary password
 const generateTemporaryPassword = () => {

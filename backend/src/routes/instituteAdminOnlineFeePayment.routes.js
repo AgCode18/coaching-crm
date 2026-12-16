@@ -24,7 +24,7 @@ router.use(requirePasswordChange);
 
 // Only institutes with valid subscriptions can collect fees
 router.use(checkInstituteSubscription);
-a
+
 // Only OWNER and ADMIN can initiate online payments
 router.use(authorizeInstituteRoles("OWNER", "ADMIN"));
 

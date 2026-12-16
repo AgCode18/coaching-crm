@@ -1,5 +1,5 @@
 import prisma from "../config/prisma.js";
-import { ApiError } from "../lib/ApiError.js";
+import  ApiError  from "../lib/ApiError.js";
 
 // Get Institute Profile
 export const getInstituteProfileDetailsService = async (instituteId) => {

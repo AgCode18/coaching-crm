@@ -1,5 +1,5 @@
 import prisma from "../config/prisma.js";
-import { ApiError } from "../lib/ApiError.js";
+import  ApiError  from "../lib/ApiError.js";
 
 const validateCourseData = (data, isUpdate = false) => {
   const errors = [];

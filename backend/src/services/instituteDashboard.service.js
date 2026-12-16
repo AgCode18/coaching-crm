@@ -1,6 +1,6 @@
 
 import prisma from "../config/prisma.js";
-import { ApiError } from "../lib/ApiError.js";
+import  ApiError  from "../lib/ApiError.js";
 
 const getDateRange = () => {
   const now = new Date();

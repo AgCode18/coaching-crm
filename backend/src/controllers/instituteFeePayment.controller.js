@@ -4,7 +4,7 @@ import {
   getInstituteFeePaymentByIdService,
   getInstituteStudentPaymentHistoryService,
   getInstituteFeePaymentSummaryService,
-  getInstituteFeeReceiptService,
+  getInstituteFeePaymentReceiptService,
 } from "../services/instituteFeePayment.service.js";
 
 // --------------------------------------------------
@@ -148,7 +148,7 @@ export const getInstituteFeeReceipt = async (req, res, next) => {
       });
     }
 
-    const receipt = await getInstituteFeeReceiptService(
+    const receipt = await getInstituteFeePaymentReceiptService(
       req.user.instituteId,
       paymentId,
     );

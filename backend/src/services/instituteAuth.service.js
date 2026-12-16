@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
 import prisma from "../config/prisma.js";
-import { ApiError } from "../lib/ApiError.js";
+import  ApiError  from "../lib/ApiError.js";
 
 // Generate JWT token
 const generateInstituteToken = (user) => {
