@@ -1,4 +1,5 @@
-import api from "@/lib/axios";
+import api from "@/lib/api";
+
 
 // Create Razorpay order
 export const createAdminOnlineFeePaymentOrder = async (paymentData) => {

@@ -1,9 +1,9 @@
+
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import crypto from "crypto";
 
 import prisma from "../config/prisma.js";
-import  ApiError  from "../lib/ApiError.js";
+import ApiError from "../lib/ApiError.js";
 
 // Generate JWT token
 const generateInstituteToken = (user) => {
@@ -21,7 +21,7 @@ const generateInstituteToken = (user) => {
   );
 };
 
-// Login service
+// Institute Login Service
 export const instituteLoginService = async ({ email, password }) => {
   if (!email || !password) {
     throw ApiError.badRequest("Email and password are required");
@@ -29,7 +29,8 @@ export const instituteLoginService = async ({ email, password }) => {
 
   const normalizedEmail = email.trim().toLowerCase();
 
-  const user = await prisma.user.findFirst({
+  // Find all users with this email across institutes
+  const users = await prisma.user.findMany({
     where: {
       email: normalizedEmail,
     },
@@ -55,20 +56,35 @@ export const instituteLoginService = async ({ email, password }) => {
     },
   });
 
+  if (!users.length) {
+    throw ApiError.unauthorized("Invalid email or password");
+  }
+
+  // Match password with the correct institute user
+  let user = null;
+
+  for (const candidate of users) {
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      candidate.password,
+    );
+
+    if (isPasswordValid) {
+      user = candidate;
+      break;
+    }
+  }
+
   if (!user) {
     throw ApiError.unauthorized("Invalid email or password");
   }
 
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-
-  if (!isPasswordValid) {
-    throw ApiError.unauthorized("Invalid email or password");
-  }
-
+  // Check user status
   if (!user.isActive) {
     throw ApiError.forbidden("Your account has been deactivated");
   }
 
+  // Check institute
   const institute = user.institute;
 
   if (!institute) {
@@ -81,6 +97,7 @@ export const instituteLoginService = async ({ email, password }) => {
     );
   }
 
+  // Subscription validation
   const subscription = institute.subscriptions[0] || null;
 
   const currentDate = new Date();
@@ -90,6 +107,7 @@ export const instituteLoginService = async ({ email, password }) => {
     new Date(subscription.startDate) <= currentDate &&
     new Date(subscription.endDate) >= currentDate;
 
+  // Update last login
   await prisma.user.update({
     where: {
       id: user.id,
@@ -99,10 +117,12 @@ export const instituteLoginService = async ({ email, password }) => {
     },
   });
 
+  // Generate authentication token
   const token = generateInstituteToken(user);
 
   return {
     token,
+
     user: {
       id: user.id,
       name: user.name,
@@ -111,6 +131,7 @@ export const instituteLoginService = async ({ email, password }) => {
       instituteId: user.instituteId,
       mustChangePassword: user.mustChangePassword,
     },
+
     institute: {
       id: institute.id,
       name: institute.name,
@@ -118,15 +139,17 @@ export const instituteLoginService = async ({ email, password }) => {
       slug: institute.slug,
       status: institute.status,
     },
+
     subscription: subscription
       ? {
-          id: subscription.id,
-          status: subscription.status,
-          startDate: subscription.startDate,
-          endDate: subscription.endDate,
-          plan: subscription.plan,
-        }
+        id: subscription.id,
+        status: subscription.status,
+        startDate: subscription.startDate,
+        endDate: subscription.endDate,
+        plan: subscription.plan,
+      }
       : null,
+
     access: {
       hasValidSubscription: Boolean(hasValidSubscription),
       requiresRenewal: !hasValidSubscription,
@@ -134,7 +157,8 @@ export const instituteLoginService = async ({ email, password }) => {
   };
 };
 
-// Get logged-in institute user profile
+// Get Logged-in Institute User Profile
+
 export const getInstituteProfileService = async (userId, instituteId) => {
   const user = await prisma.user.findFirst({
     where: {
@@ -151,6 +175,7 @@ export const getInstituteProfileService = async (userId, instituteId) => {
       mustChangePassword: true,
       lastLoginAt: true,
       createdAt: true,
+
       institute: {
         select: {
           id: true,
@@ -163,6 +188,21 @@ export const getInstituteProfileService = async (userId, instituteId) => {
           city: true,
           state: true,
           status: true,
+
+          subscriptions: {
+            where: {
+              status: {
+                in: ["ACTIVE", "TRIAL"],
+              },
+            },
+            orderBy: {
+              endDate: "desc",
+            },
+            take: 1,
+            include: {
+              plan: true,
+            },
+          },
         },
       },
     },
@@ -172,10 +212,59 @@ export const getInstituteProfileService = async (userId, instituteId) => {
     throw ApiError.notFound("Institute user not found");
   }
 
-  return user;
+  const institute = user.institute;
+
+  if (!institute || institute.status !== "ACTIVE") {
+    throw ApiError.forbidden("Institute account is not active");
+  }
+
+  const subscription = institute.subscriptions[0] || null;
+  const currentDate = new Date();
+
+  const hasValidSubscription =
+    subscription &&
+    new Date(subscription.startDate) <= currentDate &&
+    new Date(subscription.endDate) >= currentDate;
+
+  // Remove subscriptions from the public institute object
+  const {
+    subscriptions,
+    ...instituteData
+  } = institute;
+
+  return {
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      instituteId: user.instituteId,
+      mustChangePassword: user.mustChangePassword,
+      lastLoginAt: user.lastLoginAt,
+      createdAt: user.createdAt,
+    },
+
+    institute: instituteData,
+
+    subscription: subscription
+      ? {
+          id: subscription.id,
+          status: subscription.status,
+          startDate: subscription.startDate,
+          endDate: subscription.endDate,
+          plan: subscription.plan,
+        }
+      : null,
+
+    access: {
+      hasValidSubscription: Boolean(hasValidSubscription),
+      requiresRenewal: !hasValidSubscription,
+    },
+  };
 };
 
-// Change password
+
+// Change Institute Password
 export const changeInstitutePasswordService = async ({
   userId,
   instituteId,
@@ -183,7 +272,9 @@ export const changeInstitutePasswordService = async ({
   newPassword,
 }) => {
   if (!currentPassword || !newPassword) {
-    throw ApiError.badRequest("Current password and new password are required");
+    throw ApiError.badRequest(
+      "Current password and new password are required",
+    );
   }
 
   if (newPassword.length < 8) {
@@ -193,7 +284,9 @@ export const changeInstitutePasswordService = async ({
   }
 
   if (newPassword.length > 72) {
-    throw ApiError.badRequest("New password cannot exceed 72 characters");
+    throw ApiError.badRequest(
+      "New password cannot exceed 72 characters",
+    );
   }
 
   const user = await prisma.user.findFirst({
@@ -208,13 +301,19 @@ export const changeInstitutePasswordService = async ({
     throw ApiError.notFound("Institute user not found");
   }
 
-  const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
+  const isPasswordValid = await bcrypt.compare(
+    currentPassword,
+    user.password,
+  );
 
   if (!isPasswordValid) {
     throw ApiError.badRequest("Current password is incorrect");
   }
 
-  const isSamePassword = await bcrypt.compare(newPassword, user.password);
+  const isSamePassword = await bcrypt.compare(
+    newPassword,
+    user.password,
+  );
 
   if (isSamePassword) {
     throw ApiError.badRequest(
@@ -239,7 +338,7 @@ export const changeInstitutePasswordService = async ({
   };
 };
 
-// Logout response
+// Institute Logout Service
 export const instituteLogoutService = async () => {
   return {
     message: "Logged out successfully",

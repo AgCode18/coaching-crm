@@ -86,7 +86,7 @@ export const createInstituteService = async (data, superAdminId) => {
         password: hashedPassword,
         role: "OWNER",
         isActive: true,
-        mustChangePassword: true,
+        mustChangePassword: false,
       },
       select: {
         id: true,
@@ -104,7 +104,7 @@ export const createInstituteService = async (data, superAdminId) => {
         instituteId: institute.id,
         action: "INSTITUTE_CREATED",
         entityType: "Institute",
-        entityId: String(institute.id),
+        entityId: institute.id,
         description: `Created institute: ${institute.name}`,
       },
     });
@@ -270,7 +270,7 @@ export const updateInstituteService = async (id, data, superAdminId) => {
         instituteId,
         action: "INSTITUTE_UPDATED",
         entityType: "Institute",
-        entityId: String(instituteId),
+        entityId: institute.id,
         description: `Updated institute: ${institute.name}`,
       },
     });
@@ -308,7 +308,7 @@ export const updateInstituteStatusService = async (
         instituteId,
         action: "INSTITUTE_STATUS_UPDATED",
         entityType: "Institute",
-        entityId: String(instituteId),
+        entityId: institute.id,
         description: `Changed institute status to ${status}`,
       },
     });

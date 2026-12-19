@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -11,7 +12,6 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
-  Send,
   Users,
   CheckCircle2,
   AlertTriangle,
@@ -42,7 +42,11 @@ const getRows = (response) => {
   if (Array.isArray(data)) return data;
 
   return (
-    data?.notifications || data?.items || data?.records || data?.results || []
+    data?.notifications ||
+    data?.items ||
+    data?.records ||
+    data?.results ||
+    []
   );
 };
 
@@ -72,6 +76,10 @@ const formatLabel = (value = "") =>
     .toLowerCase()
     .replaceAll("_", " ")
     .replace(/\b\w/g, (char) => char.toUpperCase());
+
+// Common input and select styling
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 caret-blue-600 outline-none placeholder:font-normal placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition [color-scheme:light] [&:-webkit-autofill]:[-webkit-text-fill-color:#111827]";
 
 function StatCard({ title, value, icon: Icon, color }) {
   const styles = {
@@ -151,7 +159,7 @@ export default function NotificationsPage() {
     setInstitutes(
       Array.isArray(data)
         ? data
-        : data?.institutes || data?.items || data?.records || [],
+        : data?.institutes || data?.items || data?.records || []
     );
   }, []);
 
@@ -160,9 +168,16 @@ export default function NotificationsPage() {
     setError("");
 
     try {
-      await Promise.all([loadNotifications(), loadStats(), loadInstitutes()]);
+      await Promise.all([
+        loadNotifications(),
+        loadStats(),
+        loadInstitutes(),
+      ]);
     } catch (err) {
-      setError(err?.response?.data?.message || "Unable to load notifications.");
+      setError(
+        err?.response?.data?.message ||
+        "Unable to load notifications."
+      );
     } finally {
       setLoading(false);
     }
@@ -193,7 +208,8 @@ export default function NotificationsPage() {
       await Promise.all([loadNotifications(), loadStats()]);
     } catch (err) {
       setError(
-        err?.response?.data?.message || "Unable to create notification.",
+        err?.response?.data?.message ||
+        "Unable to create notification."
       );
       throw err;
     } finally {
@@ -210,14 +226,17 @@ export default function NotificationsPage() {
 
     try {
       await updateNotificationStatus(notification.id, nextStatus);
+
       setSuccess(
-        `Notification ${nextStatus ? "activated" : "deactivated"} successfully.`,
+        `Notification ${nextStatus ? "activated" : "deactivated"
+        } successfully.`
       );
 
       await Promise.all([loadNotifications(), loadStats()]);
     } catch (err) {
       setError(
-        err?.response?.data?.message || "Unable to update notification status.",
+        err?.response?.data?.message ||
+        "Unable to update notification status."
       );
     } finally {
       setActionId(null);
@@ -226,7 +245,7 @@ export default function NotificationsPage() {
 
   const handleDelete = async (notification) => {
     const confirmed = window.confirm(
-      `Delete notification "${notification.title}"? This action cannot be undone.`,
+      `Delete notification "${notification.title}"? This action cannot be undone.`
     );
 
     if (!confirmed) return;
@@ -242,7 +261,8 @@ export default function NotificationsPage() {
       await Promise.all([loadNotifications(), loadStats()]);
     } catch (err) {
       setError(
-        err?.response?.data?.message || "Unable to delete notification.",
+        err?.response?.data?.message ||
+        "Unable to delete notification."
       );
     } finally {
       setActionId(null);
@@ -250,26 +270,28 @@ export default function NotificationsPage() {
   };
 
   const currentPage = Number(
-    pagination?.page || pagination?.currentPage || filters.page,
+    pagination?.page || pagination?.currentPage || filters.page
   );
 
   const totalPages = Number(
     pagination?.totalPages ||
-      pagination?.pages ||
-      Math.max(
-        1,
-        Math.ceil(
-          Number(
-            pagination?.total ||
-              pagination?.totalRecords ||
-              notifications.length,
-          ) / filters.limit,
-        ),
-      ),
+    pagination?.pages ||
+    Math.max(
+      1,
+      Math.ceil(
+        Number(
+          pagination?.total ||
+          pagination?.totalRecords ||
+          notifications.length
+        ) / filters.limit
+      )
+    )
   );
 
   const total = Number(
-    pagination?.total || pagination?.totalRecords || notifications.length,
+    pagination?.total ||
+    pagination?.totalRecords ||
+    notifications.length
   );
 
   const statCards = [
@@ -304,7 +326,9 @@ export default function NotificationsPage() {
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Notifications
+          </h1>
           <p className="mt-1 text-sm text-gray-500">
             Send announcements and important updates to institutes.
           </p>
@@ -316,7 +340,10 @@ export default function NotificationsPage() {
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
             Refresh
           </button>
 
@@ -353,23 +380,30 @@ export default function NotificationsPage() {
       {/* Filters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {/* Search */}
           <div className="relative">
             <Search
               size={17}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
+
             <input
               value={filters.search}
-              onChange={(e) => updateFilter("search", e.target.value)}
+              onChange={(e) =>
+                updateFilter("search", e.target.value)
+              }
               placeholder="Search notifications..."
-              className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
+              className={`${inputClass} pl-10`}
             />
           </div>
 
+          {/* Type */}
           <select
             value={filters.type}
-            onChange={(e) => updateFilter("type", e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            onChange={(e) =>
+              updateFilter("type", e.target.value)
+            }
+            className={inputClass}
           >
             <option value="">All Types</option>
             <option value="INFO">Info</option>
@@ -378,10 +412,13 @@ export default function NotificationsPage() {
             <option value="ERROR">Error</option>
           </select>
 
+          {/* Priority */}
           <select
             value={filters.priority}
-            onChange={(e) => updateFilter("priority", e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            onChange={(e) =>
+              updateFilter("priority", e.target.value)
+            }
+            className={inputClass}
           >
             <option value="">All Priorities</option>
             <option value="LOW">Low</option>
@@ -396,7 +433,9 @@ export default function NotificationsPage() {
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
           <div>
-            <h2 className="font-semibold text-gray-900">All Notifications</h2>
+            <h2 className="font-semibold text-gray-900">
+              All Notifications
+            </h2>
             <p className="mt-1 text-xs text-gray-500">
               {total} notifications found
             </p>
@@ -407,14 +446,18 @@ export default function NotificationsPage() {
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-5 py-3 font-semibold">Notification</th>
+                <th className="px-5 py-3 font-semibold">
+                  Notification
+                </th>
                 <th className="px-5 py-3 font-semibold">Type</th>
                 <th className="px-5 py-3 font-semibold">Priority</th>
                 <th className="px-5 py-3 font-semibold">Target</th>
                 <th className="px-5 py-3 font-semibold">Recipients</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
                 <th className="px-5 py-3 font-semibold">Created</th>
-                <th className="px-5 py-3 text-right font-semibold">Actions</th>
+                <th className="px-5 py-3 text-right font-semibold">
+                  Actions
+                </th>
               </tr>
             </thead>
 
@@ -431,7 +474,10 @@ export default function NotificationsPage() {
               ) : notifications.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-5 py-12 text-center">
-                    <Bell size={34} className="mx-auto text-gray-300" />
+                    <Bell
+                      size={34}
+                      className="mx-auto text-gray-300"
+                    />
                     <p className="mt-3 text-sm text-gray-500">
                       No notifications found.
                     </p>
@@ -439,7 +485,10 @@ export default function NotificationsPage() {
                 </tr>
               ) : (
                 notifications.map((notification) => (
-                  <tr key={notification.id} className="hover:bg-gray-50">
+                  <tr
+                    key={notification.id}
+                    className="hover:bg-gray-50"
+                  >
                     <td className="px-5 py-4">
                       <p className="max-w-[240px] truncate font-semibold text-gray-900">
                         {notification.title}
@@ -450,7 +499,9 @@ export default function NotificationsPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <NotificationTypeBadge type={notification.type} />
+                      <NotificationTypeBadge
+                        type={notification.type}
+                      />
                     </td>
 
                     <td className="px-5 py-4">
@@ -490,14 +541,20 @@ export default function NotificationsPage() {
                         </Link>
 
                         <button
-                          onClick={() => handleStatusChange(notification)}
+                          onClick={() =>
+                            handleStatusChange(notification)
+                          }
                           disabled={actionId === notification.id}
                           title={
-                            notification.isActive ? "Deactivate" : "Activate"
+                            notification.isActive
+                              ? "Deactivate"
+                              : "Activate"
                           }
                           className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
                         >
-                          {notification.isActive ? "Deactivate" : "Activate"}
+                          {notification.isActive
+                            ? "Deactivate"
+                            : "Activate"}
                         </button>
 
                         <button

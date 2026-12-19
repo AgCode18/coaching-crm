@@ -1,4 +1,5 @@
-import api from "@/lib/axios";
+import api from "@/lib/api";
+
 
 // Create subscription renewal order
 export const createRenewalOrder = async (subscriptionId) => {

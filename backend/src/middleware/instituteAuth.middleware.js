@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import prisma from "../config/prisma.js";
-import  ApiError  from "../lib/ApiError.js";
+import ApiError from "../lib/ApiError.js";
+
 
 const instituteAuthMiddleware = async (req, res, next) => {
   try {

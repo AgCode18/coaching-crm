@@ -1,4 +1,5 @@
-import api from "@/lib/axios";
+import api from "@/lib/api";
+
 
 // CREATE ONLINE FEE PAYMENT ORDER
 export const createOnlineFeePaymentOrder = async (paymentData) => {

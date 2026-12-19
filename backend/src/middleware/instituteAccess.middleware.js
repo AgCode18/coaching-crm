@@ -133,7 +133,12 @@ export const authorizeInstituteRoles = (...allowedRoles) => {
   };
 };
 
+
 // Require user to change temporary password
+// TEMPORARILY DISABLED
+// Enable this middleware later if forced password change is required.
+
+/*
 export const requirePasswordChange = (req, res, next) => {
   try {
     if (req.user?.mustChangePassword) {
@@ -148,4 +153,10 @@ export const requirePasswordChange = (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+*/
+
+// Temporary pass-through middleware
+export const requirePasswordChange = (req, res, next) => {
+  next();
 };

@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Settings,
   Globe,
   ShieldCheck,
   Wrench,
@@ -43,6 +42,10 @@ const defaultSettings = {
   session_duration_minutes: "60",
   min_password_length: "8",
 };
+
+// Common input styling to ensure visible text across browsers.
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 caret-blue-600 outline-none placeholder:font-normal placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition [color-scheme:light] [&:-webkit-autofill]:[-webkit-text-fill-color:#111827]";
 
 const settingFields = {
   general: [
@@ -171,9 +174,7 @@ function SettingInput({ field, value, onChange }) {
           max={field.max}
           onChange={(e) => onChange(field.key, e.target.value)}
           placeholder={field.placeholder}
-          className={`w-full rounded-lg border border-gray-300 py-2.5 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 ${
-            Icon ? "pl-10" : "pl-3"
-          }`}
+          className={`${inputClass} ${Icon ? "pl-10" : ""}`}
         />
       </div>
 
@@ -291,7 +292,7 @@ export default function PlatformSettingsPage() {
     } catch (err) {
       setError(
         err?.response?.data?.message ||
-          "Unable to load platform settings."
+        "Unable to load platform settings."
       );
     } finally {
       setLoading(false);
@@ -368,7 +369,7 @@ export default function PlatformSettingsPage() {
     } catch (err) {
       setError(
         err?.response?.data?.message ||
-          "Unable to save settings. Please try again."
+        "Unable to save settings. Please try again."
       );
     } finally {
       setSaving(false);
@@ -397,7 +398,7 @@ export default function PlatformSettingsPage() {
     } catch (err) {
       setError(
         err?.response?.data?.message ||
-          "Unable to update maintenance settings."
+        "Unable to update maintenance settings."
       );
     } finally {
       setSaving(false);
@@ -469,11 +470,10 @@ export default function PlatformSettingsPage() {
               <button
                 key={tab.id}
                 onClick={() => handleTabChange(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                  active
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${active
                     ? "bg-blue-600 text-white"
                     : "text-gray-600 hover:bg-gray-100"
-                }`}
+                  }`}
               >
                 <Icon size={17} />
                 {tab.label}
@@ -539,19 +539,17 @@ export default function PlatformSettingsPage() {
           icon={Wrench}
         >
           <div
-            className={`flex flex-col justify-between gap-4 rounded-xl border p-5 sm:flex-row sm:items-center ${
-              maintenance.enabled
+            className={`flex flex-col justify-between gap-4 rounded-xl border p-5 sm:flex-row sm:items-center ${maintenance.enabled
                 ? "border-red-200 bg-red-50"
                 : "border-green-200 bg-green-50"
-            }`}
+              }`}
           >
             <div className="flex items-start gap-3">
               <div
-                className={`rounded-lg p-2 ${
-                  maintenance.enabled
+                className={`rounded-lg p-2 ${maintenance.enabled
                     ? "bg-red-100 text-red-600"
                     : "bg-green-100 text-green-600"
-                }`}
+                  }`}
               >
                 {maintenance.enabled ? (
                   <AlertTriangle size={22} />
@@ -611,7 +609,7 @@ export default function PlatformSettingsPage() {
                 }))
               }
               placeholder="Enter the message users will see during maintenance..."
-              className="w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className={`${inputClass} min-h-28 resize-y px-3 py-3`}
             />
 
             <p className="mt-1.5 text-xs text-gray-500">

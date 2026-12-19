@@ -118,7 +118,7 @@ export default function NotificationFormModal({
               onChange={(e) => handleChange("title", e.target.value)}
               maxLength={150}
               placeholder="Enter notification title"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              className="w-full rounded-lg text-black border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
             />
           </div>
 
@@ -131,7 +131,7 @@ export default function NotificationFormModal({
               value={form.message}
               onChange={(e) => handleChange("message", e.target.value)}
               placeholder="Write your notification message..."
-              className="w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500"
+              className="w-full rounded-lg  text-black border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500"
             />
           </div>
 
@@ -143,7 +143,7 @@ export default function NotificationFormModal({
               <select
                 value={form.type}
                 onChange={(e) => handleChange("type", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                className="w-full rounded-lg text-black border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
               >
                 <option value="INFO">Info</option>
                 <option value="SUCCESS">Success</option>
@@ -159,7 +159,7 @@ export default function NotificationFormModal({
               <select
                 value={form.priority}
                 onChange={(e) => handleChange("priority", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                className="w-full text-black rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
               >
                 <option value="LOW">Low</option>
                 <option value="NORMAL">Normal</option>
@@ -179,7 +179,7 @@ export default function NotificationFormModal({
                 handleChange("targetType", e.target.value);
                 handleChange("instituteId", "");
               }}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              className="w-full text-black rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
             >
               <option value="ALL">All Active Institutes</option>
               <option value="SELECTED">Specific Institute</option>
@@ -194,7 +194,7 @@ export default function NotificationFormModal({
               <select
                 value={form.instituteId}
                 onChange={(e) => handleChange("instituteId", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                className="w-full text-black rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
               >
                 <option value="">Choose an institute</option>
                 {institutes.map((institute) => (
@@ -215,7 +215,7 @@ export default function NotificationFormModal({
               value={form.expiresAt}
               onChange={(e) => handleChange("expiresAt", e.target.value)}
               min={new Date().toISOString().slice(0, 16)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              className="w-full text-black rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
             />
           </div>
 

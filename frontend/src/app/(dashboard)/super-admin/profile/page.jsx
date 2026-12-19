@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Eye,
   EyeOff,
-  Camera,
 } from "lucide-react";
 
 import {
@@ -19,6 +18,10 @@ import {
   updateSuperAdminProfile,
   changeSuperAdminPassword,
 } from "@/services/superAdminProfileService";
+
+// Common input styling
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 caret-blue-600 outline-none placeholder:font-normal placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition [color-scheme:light] [&:-webkit-autofill]:[-webkit-text-fill-color:#111827]";
 
 const getProfileData = (response) => {
   const data = response?.data ?? response;
@@ -54,9 +57,8 @@ function ProfileInput({
           onChange={onChange}
           disabled={disabled}
           placeholder={placeholder}
-          className={`w-full rounded-lg border border-gray-300 py-2.5 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100 ${
-            Icon ? "pl-10" : "pl-3"
-          }`}
+          className={`${inputClass} ${Icon ? "pl-10" : ""
+            } disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500`}
         />
       </div>
     </div>
@@ -88,13 +90,15 @@ function PasswordInput({
           value={value}
           onChange={onChange}
           placeholder={placeholder}
-          className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-11 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          autoComplete="off"
+          className={`${inputClass} pl-10 pr-11`}
         />
 
         <button
           type="button"
           onClick={onToggle}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+          aria-label={visible ? "Hide password" : "Show password"}
         >
           {visible ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
@@ -256,6 +260,12 @@ export default function MyProfilePage() {
         confirmPassword: "",
       });
 
+      setVisiblePasswords({
+        current: false,
+        new: false,
+        confirm: false,
+      });
+
       setSuccess("Password changed successfully.");
     } catch (err) {
       setError(
@@ -268,12 +278,12 @@ export default function MyProfilePage() {
 
   const initials = profile.name
     ? profile.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
     : "SA";
 
   if (loading) {

@@ -65,6 +65,10 @@ const formatDate = (value) => {
   });
 };
 
+// Common input and select styling
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 caret-blue-600 outline-none placeholder:font-normal placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition [color-scheme:light] [&:-webkit-autofill]:[-webkit-text-fill-color:#111827]";
+
 function StatCard({ title, value, icon: Icon, color }) {
   const colors = {
     blue: "bg-blue-50 text-blue-600",
@@ -150,7 +154,7 @@ export default function AuditLogsPage() {
     } catch (err) {
       setError(
         err?.response?.data?.message ||
-          "Unable to load audit logs."
+        "Unable to load audit logs."
       );
     } finally {
       setLoading(false);
@@ -179,23 +183,23 @@ export default function AuditLogsPage() {
 
   const totalPages = Number(
     pagination?.totalPages ||
-      pagination?.pages ||
-      Math.max(
-        1,
-        Math.ceil(
-          Number(
-            pagination?.total ||
-              pagination?.totalRecords ||
-              logs.length
-          ) / filters.limit
-        )
+    pagination?.pages ||
+    Math.max(
+      1,
+      Math.ceil(
+        Number(
+          pagination?.total ||
+          pagination?.totalRecords ||
+          logs.length
+        ) / filters.limit
       )
+    )
   );
 
   const total = Number(
     pagination?.total ||
-      pagination?.totalRecords ||
-      logs.length
+    pagination?.totalRecords ||
+    logs.length
   );
 
   const statCards = [
@@ -289,19 +293,24 @@ export default function AuditLogsPage() {
               size={17}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
+
             <input
               value={filters.search}
-              onChange={(e) => updateFilter("search", e.target.value)}
+              onChange={(e) =>
+                updateFilter("search", e.target.value)
+              }
               placeholder="Search activities..."
-              className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
+              className={`${inputClass} pl-10`}
             />
           </div>
 
           {/* Actor */}
           <select
             value={filters.actorType}
-            onChange={(e) => updateFilter("actorType", e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            onChange={(e) =>
+              updateFilter("actorType", e.target.value)
+            }
+            className={inputClass}
           >
             <option value="">All Actors</option>
             <option value="SUPER_ADMIN">Super Admin</option>
@@ -312,25 +321,31 @@ export default function AuditLogsPage() {
           {/* Action */}
           <input
             value={filters.action}
-            onChange={(e) => updateFilter("action", e.target.value)}
+            onChange={(e) =>
+              updateFilter("action", e.target.value)
+            }
             placeholder="Action (e.g. CREATE)"
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            className={inputClass}
           />
 
           {/* Entity */}
           <input
             value={filters.entityType}
-            onChange={(e) => updateFilter("entityType", e.target.value)}
+            onChange={(e) =>
+              updateFilter("entityType", e.target.value)
+            }
             placeholder="Entity type"
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            className={inputClass}
           />
 
           {/* Institute ID */}
           <input
             value={filters.instituteId}
-            onChange={(e) => updateFilter("instituteId", e.target.value)}
+            onChange={(e) =>
+              updateFilter("instituteId", e.target.value)
+            }
             placeholder="Institute ID"
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            className={inputClass}
           />
 
           {/* Date From */}
@@ -338,11 +353,14 @@ export default function AuditLogsPage() {
             <label className="mb-1 block text-xs font-medium text-gray-500">
               From Date
             </label>
+
             <input
               type="date"
               value={filters.dateFrom}
-              onChange={(e) => updateFilter("dateFrom", e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              onChange={(e) =>
+                updateFilter("dateFrom", e.target.value)
+              }
+              className={inputClass}
             />
           </div>
 
@@ -351,12 +369,15 @@ export default function AuditLogsPage() {
             <label className="mb-1 block text-xs font-medium text-gray-500">
               To Date
             </label>
+
             <input
               type="date"
               value={filters.dateTo}
               min={filters.dateFrom || undefined}
-              onChange={(e) => updateFilter("dateTo", e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              onChange={(e) =>
+                updateFilter("dateTo", e.target.value)
+              }
+              className={inputClass}
             />
           </div>
 
@@ -370,7 +391,7 @@ export default function AuditLogsPage() {
                 page: 1,
               }))
             }
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            className={inputClass}
           >
             <option value={10}>10 per page</option>
             <option value={20}>20 per page</option>

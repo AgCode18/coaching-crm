@@ -24,6 +24,7 @@ const calculateEndDate = (startDate, durationDays) => {
 export const createSubscriptionService = async (data, superAdminId) => {
   const instituteId = validId(data.instituteId);
   const planId = validId(data.planId);
+  const adminId = validId(superAdminId);
 
   if (!instituteId) {
     throw new Error("Valid institute ID is required.");
@@ -31,6 +32,10 @@ export const createSubscriptionService = async (data, superAdminId) => {
 
   if (!planId) {
     throw new Error("Valid plan ID is required.");
+  }
+
+  if (!adminId) {
+    throw new Error("Valid super admin ID is required.");
   }
 
   const status = data.status || "ACTIVE";
@@ -49,7 +54,9 @@ export const createSubscriptionService = async (data, superAdminId) => {
     }
 
     if (institute.status !== "ACTIVE") {
-      throw new Error("Subscription cannot be assigned to an inactive institute.");
+      throw new Error(
+        "Subscription cannot be assigned to an inactive institute."
+      );
     }
 
     const plan = await tx.plan.findUnique({
@@ -62,6 +69,10 @@ export const createSubscriptionService = async (data, superAdminId) => {
 
     if (!plan.isActive) {
       throw new Error("Selected plan is inactive.");
+    }
+
+    if (!Number.isInteger(Number(plan.durationDays)) || Number(plan.durationDays) <= 0) {
+      throw new Error("Invalid subscription plan duration.");
     }
 
     const now = new Date();
@@ -86,7 +97,7 @@ export const createSubscriptionService = async (data, superAdminId) => {
         planId,
         status,
         startDate: now,
-        endDate: calculateEndDate(now, plan.durationDays),
+        endDate: calculateEndDate(now, Number(plan.durationDays)),
         amount: plan.price,
         autoRenew: false,
       },
@@ -106,11 +117,11 @@ export const createSubscriptionService = async (data, superAdminId) => {
     await tx.auditLog.create({
       data: {
         actorType: "SUPER_ADMIN",
-        superAdminId,
+        superAdminId: adminId,
         instituteId,
         action: "SUBSCRIPTION_CREATED",
         entityType: "Subscription",
-        entityId: String(subscription.id),
+        entityId: subscription.id,
         description: `Assigned ${plan.name} to ${institute.name}`,
       },
     });
@@ -269,7 +280,7 @@ export const updateSubscriptionStatusService = async (
         instituteId: existing.instituteId,
         action: "SUBSCRIPTION_STATUS_UPDATED",
         entityType: "Subscription",
-        entityId: String(subscriptionId),
+        entityId: subscriptionId,
         description: `Subscription status changed from ${existing.status} to ${status}`,
       },
     });
@@ -342,7 +353,7 @@ export const extendSubscriptionService = async (
         instituteId: existing.instituteId,
         action: "SUBSCRIPTION_EXTENDED",
         entityType: "Subscription",
-        entityId: String(subscriptionId),
+        entityId: subscriptionId,
         description: `Subscription extended by ${days} days`,
       },
     });

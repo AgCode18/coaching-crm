@@ -57,12 +57,12 @@ export const loginSuperAdmin = async (req, res) => {
     // Check failed login attempts
     const lockout = await checkLoginLockoutService(email);
 
-    if (lockout.isBlocked) {
-      return res.status(429).json({
-        success: false,
-        message: `Too many failed login attempts. Please try again after ${lockout.lockoutMinutes} minutes.`,
-      });
-    }
+    // if (lockout.isBlocked) {
+    //   return res.status(429).json({
+    //     success: false,
+    //     message: `Too many failed login attempts. Please try again after ${lockout.lockoutMinutes} minutes.`,
+    //   });
+    // }
 
     // Find Super Admin
     const admin = await prisma.superAdmin.findUnique({

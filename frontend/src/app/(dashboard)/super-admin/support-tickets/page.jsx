@@ -87,6 +87,10 @@ const formatLabel = (value = "") =>
     .replaceAll("_", " ")
     .replace(/\b\w/g, (char) => char.toUpperCase());
 
+// Common input and select styling
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 caret-blue-600 outline-none placeholder:font-normal placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition [color-scheme:light] [&:-webkit-autofill]:[-webkit-text-fill-color:#111827]";
+
 function StatCard({ title, value, icon: Icon, color }) {
   const styles = {
     blue: "bg-blue-50 text-blue-600",
@@ -145,7 +149,10 @@ export default function SupportTicketsPage() {
         limit: filters.limit,
       };
 
-      if (filters.search.trim()) params.search = filters.search.trim();
+      if (filters.search.trim()) {
+        params.search = filters.search.trim();
+      }
+
       if (filters.status) params.status = filters.status;
       if (filters.priority) params.priority = filters.priority;
       if (filters.category) params.category = filters.category;
@@ -158,7 +165,7 @@ export default function SupportTicketsPage() {
       setTickets([]);
       setError(
         err?.response?.data?.message ||
-          "Unable to load support tickets."
+        "Unable to load support tickets."
       );
     } finally {
       setLoading(false);
@@ -171,7 +178,7 @@ export default function SupportTicketsPage() {
     } catch (err) {
       setError(
         err?.response?.data?.message ||
-          "Unable to load support ticket information."
+        "Unable to load support ticket information."
       );
     }
   }, [loadStats, loadTickets]);
@@ -194,24 +201,24 @@ export default function SupportTicketsPage() {
 
   const totalPages = Number(
     pagination?.totalPages ||
-      pagination?.pages ||
-      Math.max(
-        1,
-        Math.ceil(
-          Number(
-            pagination?.total ||
-              pagination?.totalRecords ||
-              tickets.length
-          ) / filters.limit
-        )
+    pagination?.pages ||
+    Math.max(
+      1,
+      Math.ceil(
+        Number(
+          pagination?.total ||
+          pagination?.totalRecords ||
+          tickets.length
+        ) / filters.limit
       )
+    )
   );
 
   const total = Number(
     pagination?.total ||
-      pagination?.totalRecords ||
-      pagination?.count ||
-      tickets.length
+    pagination?.totalRecords ||
+    pagination?.count ||
+    tickets.length
   );
 
   const statCards = [
@@ -283,23 +290,30 @@ export default function SupportTicketsPage() {
       {/* Filters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Search */}
           <div className="relative">
             <Search
               size={17}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
+
             <input
               value={filters.search}
-              onChange={(e) => updateFilter("search", e.target.value)}
+              onChange={(e) =>
+                updateFilter("search", e.target.value)
+              }
               placeholder="Search ticket..."
-              className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500"
+              className={`${inputClass} pl-10`}
             />
           </div>
 
+          {/* Status */}
           <select
             value={filters.status}
-            onChange={(e) => updateFilter("status", e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            onChange={(e) =>
+              updateFilter("status", e.target.value)
+            }
+            className={inputClass}
           >
             <option value="">All Statuses</option>
             {statuses.map((status) => (
@@ -309,10 +323,13 @@ export default function SupportTicketsPage() {
             ))}
           </select>
 
+          {/* Priority */}
           <select
             value={filters.priority}
-            onChange={(e) => updateFilter("priority", e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            onChange={(e) =>
+              updateFilter("priority", e.target.value)
+            }
+            className={inputClass}
           >
             <option value="">All Priorities</option>
             {priorities.map((priority) => (
@@ -322,10 +339,13 @@ export default function SupportTicketsPage() {
             ))}
           </select>
 
+          {/* Category */}
           <select
             value={filters.category}
-            onChange={(e) => updateFilter("category", e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            onChange={(e) =>
+              updateFilter("category", e.target.value)
+            }
+            className={inputClass}
           >
             <option value="">All Categories</option>
             {categories.map((category) => (
@@ -360,7 +380,9 @@ export default function SupportTicketsPage() {
                 <th className="px-5 py-3 font-semibold">Priority</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
                 <th className="px-5 py-3 font-semibold">Created</th>
-                <th className="px-5 py-3 text-right font-semibold">Action</th>
+                <th className="px-5 py-3 text-right font-semibold">
+                  Action
+                </th>
               </tr>
             </thead>
 
@@ -418,7 +440,9 @@ export default function SupportTicketsPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <TicketPriorityBadge priority={ticket.priority} />
+                      <TicketPriorityBadge
+                        priority={ticket.priority}
+                      />
                     </td>
 
                     <td className="px-5 py-4">
