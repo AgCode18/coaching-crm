@@ -1,369 +1,190 @@
 import prisma from "../config/prisma.js";
-import  ApiError  from "../lib/ApiError.js";
+import ApiError from "../lib/ApiError.js";
 
-const allowedStatuses = ["ACTIVE", "INACTIVE", "COMPLETED", "DROPPED"];
+// --------------------------------------------------
+// Constants
+// --------------------------------------------------
 
-const validateStudentData = (data) => {
-  if (!data.name || data.name.trim().length < 2) {
-    throw ApiError.badRequest(
-      "Student name must contain at least 2 characters",
-    );
+const allowedStatuses = [
+  "ACTIVE",
+  "INACTIVE",
+  "COMPLETED",
+  "DROPPED",
+];
+
+// --------------------------------------------------
+// Common Helpers
+// --------------------------------------------------
+
+const validateId = (value, field = "ID") => {
+  const id = Number(value);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw ApiError.badRequest(`Invalid ${field}`);
   }
 
-  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
-    throw ApiError.badRequest("Please provide a valid email");
-  }
-
-  if (data.phone && !/^[0-9+\-\s()]{7,20}$/.test(data.phone)) {
-    throw ApiError.badRequest("Please provide a valid phone number");
-  }
-
-  if (data.guardianPhone && !/^[0-9+\-\s()]{7,20}$/.test(data.guardianPhone)) {
-    throw ApiError.badRequest("Please provide a valid guardian phone number");
-  }
+  return id;
 };
 
-const studentSelect = {
-  id: true,
-  instituteId: true,
-  admissionNumber: true,
-  name: true,
-  email: true,
-  phone: true,
-  gender: true,
-  dateOfBirth: true,
-  guardianName: true,
-  guardianPhone: true,
-  address: true,
-  status: true,
-  createdAt: true,
-  updatedAt: true,
-};
+const getPagination = (query = {}) => {
+  const page = Math.max(
+    1,
+    parseInt(query.page, 10) || 1
+  );
 
-// Create Student Admission
-export const createInstituteStudentService = async (instituteId, data) => {
-  if (!instituteId) {
-    throw ApiError.badRequest("Institute ID is required");
-  }
-
-  validateStudentData(data);
-
-  const admissionNumber = data.admissionNumber?.trim();
-
-  if (!admissionNumber) {
-    throw ApiError.badRequest("Admission number is required");
-  }
-
-  const existingStudent = await prisma.student.findFirst({
-    where: {
-      instituteId,
-      admissionNumber,
-    },
-  });
-
-  if (existingStudent) {
-    throw ApiError.conflict(
-      "Admission number already exists in this institute",
-    );
-  }
-
-  const student = await prisma.$transaction(async (tx) => {
-    const createdStudent = await tx.student.create({
-      data: {
-        instituteId,
-        admissionNumber,
-        name: data.name.trim(),
-        email: data.email?.trim().toLowerCase() || null,
-        phone: data.phone?.trim() || null,
-        gender: data.gender || null,
-        dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth) : null,
-        guardianName: data.guardianName?.trim() || null,
-        guardianPhone: data.guardianPhone?.trim() || null,
-        address: data.address?.trim() || null,
-        status: "ACTIVE",
-      },
-      select: studentSelect,
-    });
-
-    await tx.auditLog.create({
-      data: {
-        actorType: "INSTITUTE_USER",
-        instituteId,
-        action: "CREATE",
-        entityType: "STUDENT",
-        entityId: String(createdStudent.id),
-        description: `New student admitted: ${createdStudent.name}`,
-      },
-    });
-
-    return createdStudent;
-  });
-
-  return student;
-};
-
-// Get All Students
-export const getInstituteStudentsService = async (instituteId, query = {}) => {
-  if (!instituteId) {
-    throw ApiError.badRequest("Institute ID is required");
-  }
-
-  const page = Math.max(1, Number(query.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
-
-  const skip = (page - 1) * limit;
-
-  const where = {
-    instituteId,
-  };
-
-  if (query.status) {
-    if (!allowedStatuses.includes(query.status)) {
-      throw ApiError.badRequest("Invalid student status");
-    }
-
-    where.status = query.status;
-  }
-
-  if (query.search?.trim()) {
-    const search = query.search.trim();
-
-    where.OR = [
-      {
-        name: {
-          contains: search,
-        },
-      },
-      {
-        admissionNumber: {
-          contains: search,
-        },
-      },
-      {
-        email: {
-          contains: search,
-        },
-      },
-      {
-        phone: {
-          contains: search,
-        },
-      },
-    ];
-  }
-
-  const [students, total] = await Promise.all([
-    prisma.student.findMany({
-      where,
-      select: studentSelect,
-      orderBy: {
-        createdAt: "desc",
-      },
-      skip,
-      take: limit,
-    }),
-
-    prisma.student.count({ where }),
-  ]);
+  const limit = Math.min(
+    100,
+    Math.max(1, parseInt(query.limit, 10) || 10)
+  );
 
   return {
-    students,
-    pagination: {
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    },
+    page,
+    limit,
+    skip: (page - 1) * limit,
   };
 };
 
-// Get Student By ID
-export const getInstituteStudentByIdService = async (
-  instituteId,
-  studentId,
-) => {
-  const student = await prisma.student.findFirst({
+// --------------------------------------------------
+// Verify Institute
+// --------------------------------------------------
+
+const verifyInstitute = async (instituteId) => {
+  const id = validateId(instituteId, "institute ID");
+
+  const institute = await prisma.institute.findUnique({
     where: {
-      id: studentId,
-      instituteId,
+      id,
     },
-    select: studentSelect,
+    select: {
+      id: true,
+      name: true,
+      status: true,
+    },
   });
 
-  if (!student) {
-    throw ApiError.notFound("Student not found");
+  if (!institute) {
+    throw ApiError.notFound("Institute not found");
   }
 
-  return student;
+  return institute;
 };
 
+// --------------------------------------------------
+// Create Student Admission
+// --------------------------------------------------
+
+export const createInstituteStudentService = async (
+  instituteId,
+  data
+) => {
+  await verifyInstitute(instituteId);
+
+  throw ApiError.badRequest(
+    "Student admission is not available in the current database schema."
+  );
+};
+
+// --------------------------------------------------
+// Get All Students
+// --------------------------------------------------
+
+export const getInstituteStudentsService = async (
+  instituteId,
+  query = {}
+) => {
+  await verifyInstitute(instituteId);
+
+  const { page, limit } = getPagination(query);
+
+  const status = String(
+    query.status || "ALL"
+  ).toUpperCase();
+
+  if (
+    status !== "ALL" &&
+    !allowedStatuses.includes(status)
+  ) {
+    throw ApiError.badRequest("Invalid student status");
+  }
+
+  return {
+    students: [],
+
+    pagination: {
+      total: 0,
+      page,
+      limit,
+      totalPages: 0,
+    },
+
+    summary: {
+      total: 0,
+      active: 0,
+      inactive: 0,
+      completed: 0,
+      dropped: 0,
+    },
+
+    available: false,
+
+    message:
+      "Student management is not configured in the current database schema.",
+  };
+};
+
+// --------------------------------------------------
+// Get Student By ID
+// --------------------------------------------------
+
+export const getInstituteStudentByIdService = async (
+  instituteId,
+  studentId
+) => {
+  await verifyInstitute(instituteId);
+
+  validateId(studentId, "student ID");
+
+  throw ApiError.notFound(
+    "Student management is not configured."
+  );
+};
+
+// --------------------------------------------------
 // Update Student
+// --------------------------------------------------
+
 export const updateInstituteStudentService = async (
   instituteId,
   studentId,
-  data,
+  data
 ) => {
-  const existingStudent = await prisma.student.findFirst({
-    where: {
-      id: studentId,
-      instituteId,
-    },
-  });
+  await verifyInstitute(instituteId);
 
-  if (!existingStudent) {
-    throw ApiError.notFound("Student not found");
-  }
+  validateId(studentId, "student ID");
 
-  const updateData = {};
-
-  if (data.name !== undefined) {
-    updateData.name = data.name.trim();
-  }
-
-  if (data.email !== undefined) {
-    updateData.email = data.email ? data.email.trim().toLowerCase() : null;
-  }
-
-  if (data.phone !== undefined) {
-    updateData.phone = data.phone?.trim() || null;
-  }
-
-  if (data.gender !== undefined) {
-    updateData.gender = data.gender || null;
-  }
-
-  if (data.dateOfBirth !== undefined) {
-    updateData.dateOfBirth = data.dateOfBirth
-      ? new Date(data.dateOfBirth)
-      : null;
-  }
-
-  if (data.guardianName !== undefined) {
-    updateData.guardianName = data.guardianName?.trim() || null;
-  }
-
-  if (data.guardianPhone !== undefined) {
-    updateData.guardianPhone = data.guardianPhone?.trim() || null;
-  }
-
-  if (data.address !== undefined) {
-    updateData.address = data.address?.trim() || null;
-  }
-
-  if (data.admissionNumber !== undefined) {
-    const admissionNumber = data.admissionNumber.trim();
-
-    if (!admissionNumber) {
-      throw ApiError.badRequest("Admission number is required");
-    }
-
-    const duplicate = await prisma.student.findFirst({
-      where: {
-        instituteId,
-        admissionNumber,
-        NOT: {
-          id: studentId,
-        },
-      },
-    });
-
-    if (duplicate) {
-      throw ApiError.conflict("Admission number already exists");
-    }
-
-    updateData.admissionNumber = admissionNumber;
-  }
-
-  if (data.status !== undefined) {
-    if (!allowedStatuses.includes(data.status)) {
-      throw ApiError.badRequest("Invalid student status");
-    }
-
-    updateData.status = data.status;
-  }
-
-  if (Object.keys(updateData).length === 0) {
-    throw ApiError.badRequest("No valid fields provided for update");
-  }
-
-  validateStudentData({
-    name: updateData.name ?? existingStudent.name,
-    email: updateData.email,
-    phone: updateData.phone,
-    guardianPhone: updateData.guardianPhone,
-  });
-
-  return prisma.$transaction(async (tx) => {
-    const updatedStudent = await tx.student.update({
-      where: {
-        id: studentId,
-      },
-      data: updateData,
-      select: studentSelect,
-    });
-
-    await tx.auditLog.create({
-      data: {
-        actorType: "INSTITUTE_USER",
-        instituteId,
-        action: "UPDATE",
-        entityType: "STUDENT",
-        entityId: String(studentId),
-        description: `Student record updated: ${updatedStudent.name}`,
-      },
-    });
-
-    return updatedStudent;
-  });
+  throw ApiError.badRequest(
+    "Student updates are not available in the current database schema."
+  );
 };
 
+// --------------------------------------------------
 // Update Student Status
+// --------------------------------------------------
+
 export const updateInstituteStudentStatusService = async (
   instituteId,
   studentId,
-  status,
+  status
 ) => {
+  await verifyInstitute(instituteId);
+
+  validateId(studentId, "student ID");
+
   if (!allowedStatuses.includes(status)) {
     throw ApiError.badRequest("Invalid student status");
   }
 
-  const student = await prisma.student.findFirst({
-    where: {
-      id: studentId,
-      instituteId,
-    },
-  });
-
-  if (!student) {
-    throw ApiError.notFound("Student not found");
-  }
-
-  if (student.status === status) {
-    throw ApiError.badRequest(`Student is already ${status.toLowerCase()}`);
-  }
-
-  return prisma.$transaction(async (tx) => {
-    const updatedStudent = await tx.student.update({
-      where: {
-        id: studentId,
-      },
-      data: {
-        status,
-      },
-      select: studentSelect,
-    });
-
-    await tx.auditLog.create({
-      data: {
-        actorType: "INSTITUTE_USER",
-        instituteId,
-        action: "UPDATE",
-        entityType: "STUDENT",
-        entityId: String(studentId),
-        description: `Student status changed to ${status}: ${student.name}`,
-      },
-    });
-
-    return updatedStudent;
-  });
+  throw ApiError.badRequest(
+    "Student status updates are not available in the current database schema."
+  );
 };

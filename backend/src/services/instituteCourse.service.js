@@ -1,6 +1,7 @@
 import prisma from "../config/prisma.js";
-import  ApiError  from "../lib/ApiError.js";
+import ApiError from "../lib/ApiError.js";
 
+// VALIDATE COURSE DATA
 const validateCourseData = (data, isUpdate = false) => {
   const errors = [];
 
@@ -10,7 +11,9 @@ const validateCourseData = (data, isUpdate = false) => {
       data.name.trim().length < 2 ||
       data.name.trim().length > 100
     ) {
-      errors.push("Course name must be between 2 and 100 characters");
+      errors.push(
+        "Course name must be between 2 and 100 characters"
+      );
     }
   }
 
@@ -23,17 +26,22 @@ const validateCourseData = (data, isUpdate = false) => {
     }
   }
 
-  if (data.duration !== undefined) {
+  if (!isUpdate || data.duration !== undefined) {
     if (
       !Number.isInteger(Number(data.duration)) ||
       Number(data.duration) <= 0
     ) {
-      errors.push("Duration must be a positive number");
+      errors.push("Duration must be a positive integer");
     }
   }
 
-  if (data.fees !== undefined) {
-    if (!Number.isFinite(Number(data.fees)) || Number(data.fees) < 0) {
+  if (!isUpdate || data.fees !== undefined) {
+    if (
+      data.fees === null ||
+      data.fees === "" ||
+      !Number.isFinite(Number(data.fees)) ||
+      Number(data.fees) < 0
+    ) {
       errors.push("Fees must be a valid non-negative amount");
     }
   }
@@ -43,12 +51,40 @@ const validateCourseData = (data, isUpdate = false) => {
   }
 };
 
+// VALIDATE ID
+const validateId = (value, field) => {
+  const id = Number(value);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw ApiError.badRequest(`Invalid ${field}`);
+  }
+
+  return id;
+};
+
+// VERIFY INSTITUTE
+const validateInstitute = async (instituteId) => {
+  const id = validateId(instituteId, "institute ID");
+
+  const institute = await prisma.institute.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (!institute) {
+    throw ApiError.notFound("Institute not found");
+  }
+
+  return id;
+};
+
+// CREATE AUDIT LOG
 const createAuditLog = async (
   tx,
   instituteId,
   action,
   entityId,
-  description,
+  description
 ) => {
   await tx.auditLog.create({
     data: {
@@ -56,7 +92,7 @@ const createAuditLog = async (
       instituteId,
       action,
       entityType: "COURSE",
-      entityId: String(entityId),
+      entityId: Number(entityId),
       description,
     },
   });
@@ -66,8 +102,10 @@ const createAuditLog = async (
 export const createInstituteCourseService = async (
   instituteId,
   data,
-  userId,
+  userId
 ) => {
+  instituteId = await validateInstitute(instituteId);
+
   validateCourseData(data);
 
   const name = data.name.trim();
@@ -75,55 +113,106 @@ export const createInstituteCourseService = async (
   const existingCourse = await prisma.course.findFirst({
     where: {
       instituteId,
-      name: {
-        equals: name,
-      },
+      name,
     },
   });
 
   if (existingCourse) {
-    throw ApiError.conflict("A course with this name already exists");
+    throw ApiError.conflict(
+      "A course with this name already exists"
+    );
   }
 
-  return prisma.$transaction(async (tx) => {
-    const course = await tx.course.create({
-      data: {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const course = await tx.course.create({
+        data: {
+          instituteId,
+          name,
+          description: data.description?.trim() || null,
+          duration: Number(data.duration),
+          fees: Number(data.fees),
+          isActive: true,
+        },
+      });
+
+      await createAuditLog(
+        tx,
         instituteId,
-        name,
-        description: data.description?.trim() || null,
-        duration: Number(data.duration),
-        fees: Number(data.fees),
-        isActive: true,
-      },
+        "COURSE_CREATED",
+        course.id,
+        `Course ${course.name} created`
+      );
+
+      return course;
     });
+  } catch (error) {
+    if (error.code === "P2002") {
+      throw ApiError.conflict(
+        "A course with this name already exists"
+      );
+    }
 
-    await createAuditLog(
-      tx,
-      instituteId,
-      "COURSE_CREATED",
-      course.id,
-      `Course ${course.name} created`,
-    );
-
-    return course;
-  });
+    throw error;
+  }
 };
 
 // GET ALL COURSES
-export const getInstituteCoursesService = async (instituteId, query = {}) => {
-  const { search = "", status = "ALL", page = 1, limit = 10 } = query;
+export const getInstituteCoursesService = async (
+  instituteId,
+  query = {}
+) => {
+  instituteId = await validateInstitute(instituteId);
 
-  const currentPage = Math.max(1, Number(page) || 1);
-  const pageSize = Math.min(100, Math.max(1, Number(limit) || 10));
+  const {
+    search = "",
+    status = "ALL",
+    page = 1,
+    limit = 10,
+  } = query;
+
+  const currentPage = Math.max(
+    1,
+    parseInt(page, 10) || 1
+  );
+
+  const pageSize = Math.min(
+    100,
+    Math.max(1, parseInt(limit, 10) || 10)
+  );
+
+  const normalizedStatus = String(status).toUpperCase();
+  const searchTerm = String(search).trim();
+
+  if (
+    !["ALL", "ACTIVE", "INACTIVE"].includes(normalizedStatus)
+  ) {
+    throw ApiError.badRequest("Invalid course status");
+  }
 
   const where = {
     instituteId,
-    ...(status === "ACTIVE" && { isActive: true }),
-    ...(status === "INACTIVE" && { isActive: false }),
-    ...(search && {
+
+    ...(normalizedStatus === "ACTIVE" && {
+      isActive: true,
+    }),
+
+    ...(normalizedStatus === "INACTIVE" && {
+      isActive: false,
+    }),
+
+    ...(searchTerm && {
       OR: [
-        { name: { contains: search } },
-        { description: { contains: search } },
+        {
+          name: {
+            contains: searchTerm,
+          },
+        },
+        {
+          description: {
+            contains: searchTerm,
+          },
+        },
       ],
     }),
   };
@@ -131,47 +220,49 @@ export const getInstituteCoursesService = async (instituteId, query = {}) => {
   const [courses, total] = await Promise.all([
     prisma.course.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: {
+        createdAt: "desc",
+      },
       skip: (currentPage - 1) * pageSize,
       take: pageSize,
-      include: {
-        _count: {
-          select: {
-            batches: true,
-          },
-        },
-      },
     }),
+
     prisma.course.count({ where }),
   ]);
 
   return {
-    courses,
+    courses: courses.map((course) => ({
+      ...course,
+      _count: {
+        batches: 0,
+      },
+    })),
+
     pagination: {
       total,
       page: currentPage,
       limit: pageSize,
       totalPages: Math.ceil(total / pageSize),
     },
+
+    available: true,
+    message: "Courses fetched successfully",
   };
 };
 
 // GET COURSE BY ID
-export const getInstituteCourseByIdService = async (instituteId, courseId) => {
+export const getInstituteCourseByIdService = async (
+  instituteId,
+  courseId
+) => {
+  instituteId = await validateInstitute(instituteId);
+
+  const id = validateId(courseId, "course ID");
+
   const course = await prisma.course.findFirst({
     where: {
-      id: Number(courseId),
+      id,
       instituteId,
-    },
-    include: {
-      batches: {
-        orderBy: { createdAt: "desc" },
-      },
-      _count: {
-        select: {
-          batches: true,
-        },
-      },
     },
   });
 
@@ -179,16 +270,24 @@ export const getInstituteCourseByIdService = async (instituteId, courseId) => {
     throw ApiError.notFound("Course not found");
   }
 
-  return course;
+  return {
+    ...course,
+    batches: [],
+    _count: {
+      batches: 0,
+    },
+  };
 };
 
 // UPDATE COURSE
 export const updateInstituteCourseService = async (
   instituteId,
   courseId,
-  data,
+  data
 ) => {
-  const id = Number(courseId);
+  instituteId = await validateInstitute(instituteId);
+
+  const id = validateId(courseId, "course ID");
 
   const existingCourse = await prisma.course.findFirst({
     where: {
@@ -217,12 +316,15 @@ export const updateInstituteCourseService = async (
     });
 
     if (duplicate) {
-      throw ApiError.conflict("A course with this name already exists");
+      throw ApiError.conflict(
+        "A course with this name already exists"
+      );
     }
   }
 
   if (data.description !== undefined) {
-    updateData.description = data.description?.trim() || null;
+    updateData.description =
+      data.description?.trim() || null;
   }
 
   if (data.duration !== undefined) {
@@ -233,34 +335,57 @@ export const updateInstituteCourseService = async (
     updateData.fees = Number(data.fees);
   }
 
-  return prisma.$transaction(async (tx) => {
-    const course = await tx.course.update({
-      where: { id },
-      data: updateData,
-    });
-
-    await createAuditLog(
-      tx,
-      instituteId,
-      "COURSE_UPDATED",
-      id,
-      `Course ${course.name} updated`,
+  if (Object.keys(updateData).length === 0) {
+    throw ApiError.badRequest(
+      "No valid fields provided for update"
     );
+  }
 
-    return course;
-  });
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const course = await tx.course.update({
+        where: {
+          id,
+          instituteId,
+        },
+        data: updateData,
+      });
+
+      await createAuditLog(
+        tx,
+        instituteId,
+        "COURSE_UPDATED",
+        id,
+        `Course ${course.name} updated`
+      );
+
+      return course;
+    });
+  } catch (error) {
+    if (error.code === "P2002") {
+      throw ApiError.conflict(
+        "A course with this name already exists"
+      );
+    }
+
+    throw error;
+  }
 };
 
 // ACTIVATE / DEACTIVATE COURSE
 export const updateInstituteCourseStatusService = async (
   instituteId,
   courseId,
-  isActive,
+  isActive
 ) => {
-  const id = Number(courseId);
+  instituteId = await validateInstitute(instituteId);
+
+  const id = validateId(courseId, "course ID");
 
   if (typeof isActive !== "boolean") {
-    throw ApiError.badRequest("isActive must be true or false");
+    throw ApiError.badRequest(
+      "isActive must be true or false"
+    );
   }
 
   const existingCourse = await prisma.course.findFirst({
@@ -274,18 +399,30 @@ export const updateInstituteCourseStatusService = async (
     throw ApiError.notFound("Course not found");
   }
 
+  if (existingCourse.isActive === isActive) {
+    return existingCourse;
+  }
+
   return prisma.$transaction(async (tx) => {
     const course = await tx.course.update({
-      where: { id },
-      data: { isActive },
+      where: {
+        id,
+        instituteId,
+      },
+      data: {
+        isActive,
+      },
     });
 
     await createAuditLog(
       tx,
       instituteId,
-      isActive ? "COURSE_ACTIVATED" : "COURSE_DEACTIVATED",
+      isActive
+        ? "COURSE_ACTIVATED"
+        : "COURSE_DEACTIVATED",
       id,
-      `Course ${course.name} ${isActive ? "activated" : "deactivated"}`,
+      `Course ${course.name} ${isActive ? "activated" : "deactivated"
+      }`
     );
 
     return course;

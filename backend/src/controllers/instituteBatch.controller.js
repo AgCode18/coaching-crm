@@ -1,4 +1,3 @@
-
 import {
   createInstituteBatchService,
   getInstituteBatchesService,
@@ -7,8 +6,13 @@ import {
   updateInstituteBatchStatusService,
 } from "../services/instituteBatch.service.js";
 
-// CREATE BATCH
-export const createInstituteBatch = async (req, res, next) => {
+/* ===================== CREATE BATCH ===================== */
+
+export const createInstituteBatch = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const userId = Number(req.user.id);
@@ -29,8 +33,13 @@ export const createInstituteBatch = async (req, res, next) => {
   }
 };
 
-// GET ALL BATCHES
-export const getInstituteBatches = async (req, res, next) => {
+/* ===================== GET ALL BATCHES ===================== */
+
+export const getInstituteBatches = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
 
@@ -44,14 +53,20 @@ export const getInstituteBatches = async (req, res, next) => {
       message: "Batches fetched successfully",
       data: result.batches,
       pagination: result.pagination,
+      available: true,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// GET BATCH BY ID
-export const getInstituteBatchById = async (req, res, next) => {
+/* ===================== GET BATCH BY ID ===================== */
+
+export const getInstituteBatchById = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const batchId = Number(req.params.id);
@@ -71,8 +86,13 @@ export const getInstituteBatchById = async (req, res, next) => {
   }
 };
 
-// UPDATE BATCH
-export const updateInstituteBatch = async (req, res, next) => {
+/* ===================== UPDATE BATCH ===================== */
+
+export const updateInstituteBatch = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const batchId = Number(req.params.id);
@@ -93,11 +113,17 @@ export const updateInstituteBatch = async (req, res, next) => {
   }
 };
 
-// UPDATE BATCH STATUS
-export const updateInstituteBatchStatus = async (req, res, next) => {
+/* ===================== UPDATE BATCH STATUS ===================== */
+
+export const updateInstituteBatchStatus = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const batchId = Number(req.params.id);
+
     const { isActive } = req.body;
 
     const batch = await updateInstituteBatchStatusService(
@@ -108,7 +134,8 @@ export const updateInstituteBatchStatus = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: `Batch ${isActive ? "activated" : "deactivated"} successfully`,
+      message: `Batch ${isActive ? "activated" : "deactivated"
+        } successfully`,
       data: batch,
     });
   } catch (error) {

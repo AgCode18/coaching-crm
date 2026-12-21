@@ -1,6 +1,77 @@
-
 import prisma from "../config/prisma.js";
-import  ApiError  from "../lib/ApiError.js";
+import ApiError from "../lib/ApiError.js";
+
+/* ===================== VALIDATE ID ===================== */
+
+const validateId = (value, field = "ID") => {
+  const id = Number(value);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw ApiError.badRequest(`Invalid ${field}`);
+  }
+
+  return id;
+};
+
+/* ===================== VERIFY INSTITUTE ===================== */
+
+const verifyInstitute = async (instituteId) => {
+  const id = validateId(instituteId, "institute ID");
+
+  const institute = await prisma.institute.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+    },
+  });
+
+  if (!institute) {
+    throw ApiError.notFound("Institute not found");
+  }
+
+  return institute;
+};
+
+/* ===================== VERIFY COURSE ===================== */
+
+const verifyCourse = async (instituteId, courseId) => {
+  const id = validateId(courseId, "course ID");
+
+  const course = await prisma.course.findFirst({
+    where: {
+      id,
+      instituteId,
+    },
+  });
+
+  if (!course) {
+    throw ApiError.notFound(
+      "Course not found in this institute"
+    );
+  }
+
+  return course;
+};
+
+/* ===================== VALIDATE DATE ===================== */
+
+const parseDate = (value, field) => {
+  if (value === null || value === "") {
+    return null;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw ApiError.badRequest(`Invalid ${field}`);
+  }
+
+  return date;
+};
+
+/* ===================== VALIDATE BATCH DATA ===================== */
 
 const validateBatchData = (data, isUpdate = false) => {
   const errors = [];
@@ -11,82 +82,65 @@ const validateBatchData = (data, isUpdate = false) => {
       data.name.trim().length < 2 ||
       data.name.trim().length > 100
     ) {
-      errors.push("Batch name must be between 2 and 100 characters");
+      errors.push(
+        "Batch name must be between 2 and 100 characters"
+      );
     }
   }
 
   if (!isUpdate || data.courseId !== undefined) {
-    const courseId = Number(data.courseId);
-
-    if (!Number.isInteger(courseId) || courseId <= 0) {
-      errors.push("A valid courseId is required");
-    }
-  }
-
-  if (data.startDate !== undefined) {
-    const date = new Date(data.startDate);
-
-    if (Number.isNaN(date.getTime())) {
-      errors.push("Invalid batch start date");
-    }
-  }
-
-  if (data.endDate !== undefined) {
-    const date = new Date(data.endDate);
-
-    if (Number.isNaN(date.getTime())) {
-      errors.push("Invalid batch end date");
-    }
-  }
-
-  if (data.startDate && data.endDate) {
-    if (new Date(data.endDate) <= new Date(data.startDate)) {
-      errors.push("End date must be after start date");
-    }
-  }
-
-  if (data.maxStudents !== undefined) {
-    const maxStudents = Number(data.maxStudents);
-
-    if (!Number.isInteger(maxStudents) || maxStudents <= 0) {
-      errors.push("Maximum students must be a positive integer");
-    }
-  }
-
-  if (data.startTime !== undefined && data.startTime !== null) {
     if (
-      typeof data.startTime !== "string" ||
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.startTime)
+      !Number.isSafeInteger(Number(data.courseId)) ||
+      Number(data.courseId) <= 0
     ) {
-      errors.push("Start time must be in HH:mm format");
-    }
-  }
-
-  if (data.endTime !== undefined && data.endTime !== null) {
-    if (
-      typeof data.endTime !== "string" ||
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.endTime)
-    ) {
-      errors.push("End time must be in HH:mm format");
+      errors.push("Valid course ID is required");
     }
   }
 
   if (
-    data.startTime &&
-    data.endTime &&
-    data.endTime <= data.startTime
+    data.description !== undefined &&
+    data.description !== null
   ) {
-    errors.push("End time must be after start time");
+    if (
+      typeof data.description !== "string" ||
+      data.description.length > 1000
+    ) {
+      errors.push(
+        "Description cannot exceed 1000 characters"
+      );
+    }
   }
 
-  if (data.days !== undefined && !Array.isArray(data.days)) {
-    errors.push("Days must be an array");
+  if (data.capacity !== undefined) {
+    if (
+      !Number.isInteger(Number(data.capacity)) ||
+      Number(data.capacity) <= 0
+    ) {
+      errors.push("Capacity must be a positive integer");
+    }
+  }
+
+  for (const field of ["startTime", "endTime"]) {
+    if (
+      data[field] !== undefined &&
+      data[field] !== null &&
+      data[field] !== ""
+    ) {
+      if (
+        typeof data[field] !== "string" ||
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(data[field])
+      ) {
+        errors.push(`${field} must be in HH:mm format`);
+      }
+    }
   }
 
   if (errors.length) {
     throw ApiError.badRequest(errors.join(", "));
   }
 };
+
+/* ===================== AUDIT LOG ===================== */
 
 const createAuditLog = async (
   tx,
@@ -101,112 +155,131 @@ const createAuditLog = async (
       instituteId,
       action,
       entityType: "BATCH",
-      entityId: String(entityId),
+      entityId: Number(entityId),
       description,
     },
   });
 };
 
-// VERIFY COURSE OWNERSHIP
-const getInstituteCourse = async (instituteId, courseId) => {
-  const course = await prisma.course.findFirst({
-    where: {
-      id: Number(courseId),
-      instituteId,
+/* ===================== BATCH INCLUDE ===================== */
+
+const batchInclude = {
+  course: {
+    select: {
+      id: true,
+      name: true,
+      duration: true,
+      fees: true,
       isActive: true,
     },
-  });
-
-  if (!course) {
-    throw ApiError.badRequest(
-      "Selected course does not exist or is inactive"
-    );
-  }
-
-  return course;
+  },
 };
 
-// CREATE BATCH
+/* ===================== CREATE BATCH ===================== */
+
 export const createInstituteBatchService = async (
   instituteId,
   data,
   userId
 ) => {
+  const institute = await verifyInstitute(instituteId);
+
+  instituteId = institute.id;
+
   validateBatchData(data);
 
-  const courseId = Number(data.courseId);
+  const courseId = validateId(data.courseId, "course ID");
 
-  await getInstituteCourse(instituteId, courseId);
+  const course = await verifyCourse(
+    instituteId,
+    courseId
+  );
 
-  const batchName = data.name.trim();
+  if (!course.isActive) {
+    throw ApiError.badRequest(
+      "Cannot create a batch for an inactive course"
+    );
+  }
+
+  const name = data.name.trim();
+
+  const startDate = data.startDate
+    ? parseDate(data.startDate, "start date")
+    : null;
+
+  const endDate = data.endDate
+    ? parseDate(data.endDate, "end date")
+    : null;
+
+  if (startDate && endDate && endDate < startDate) {
+    throw ApiError.badRequest(
+      "End date cannot be before start date"
+    );
+  }
 
   const existingBatch = await prisma.batch.findFirst({
     where: {
       instituteId,
       courseId,
-      name: batchName,
+      name,
     },
   });
 
   if (existingBatch) {
     throw ApiError.conflict(
-      "A batch with this name already exists for this course"
+      "A batch with this name already exists in this course"
     );
   }
 
-  const startDate = data.startDate
-    ? new Date(data.startDate)
-    : null;
-
-  const endDate = data.endDate
-    ? new Date(data.endDate)
-    : null;
-
-  return prisma.$transaction(async (tx) => {
-    const batch = await tx.batch.create({
-      data: {
-        instituteId,
-        courseId,
-        name: batchName,
-        startDate,
-        endDate,
-        startTime: data.startTime || null,
-        endTime: data.endTime || null,
-        days: data.days || [],
-        maxStudents: data.maxStudents
-          ? Number(data.maxStudents)
-          : null,
-        description: data.description?.trim() || null,
-        isActive: true,
-      },
-      include: {
-        course: {
-          select: {
-            id: true,
-            name: true,
-            fees: true,
-          },
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const batch = await tx.batch.create({
+        data: {
+          instituteId,
+          courseId,
+          name,
+          description: data.description?.trim() || null,
+          startDate,
+          endDate,
+          startTime: data.startTime?.trim() || null,
+          endTime: data.endTime?.trim() || null,
+          capacity: Number(data.capacity ?? 30),
+          isActive: true,
         },
-      },
+        include: batchInclude,
+      });
+
+      await createAuditLog(
+        tx,
+        instituteId,
+        "BATCH_CREATED",
+        batch.id,
+        `Batch ${batch.name} created`
+      );
+
+      return batch;
     });
+  } catch (error) {
+    if (error.code === "P2002") {
+      throw ApiError.conflict(
+        "A batch with this name already exists in this course"
+      );
+    }
 
-    await createAuditLog(
-      tx,
-      instituteId,
-      "BATCH_CREATED",
-      batch.id,
-      `Batch ${batch.name} created`
-    );
-
-    return batch;
-  });
+    throw error;
+  }
 };
 
-// GET ALL BATCHES
+/* ===================== GET ALL BATCHES ===================== */
+
 export const getInstituteBatchesService = async (
   instituteId,
   query = {}
 ) => {
+  const institute = await verifyInstitute(instituteId);
+
+  instituteId = institute.id;
+
   const {
     search = "",
     status = "ALL",
@@ -215,59 +288,74 @@ export const getInstituteBatchesService = async (
     limit = 10,
   } = query;
 
-  const currentPage = Math.max(1, Number(page) || 1);
-  const pageSize = Math.min(100, Math.max(1, Number(limit) || 10));
+  const currentPage = Math.max(
+    1,
+    parseInt(page, 10) || 1
+  );
+
+  const pageSize = Math.min(
+    100,
+    Math.max(1, parseInt(limit, 10) || 10)
+  );
+
+  const normalizedStatus = String(status).toUpperCase();
+
+  const searchTerm = String(search).trim();
+
+  if (
+    !["ALL", "ACTIVE", "INACTIVE"].includes(
+      normalizedStatus
+    )
+  ) {
+    throw ApiError.badRequest("Invalid batch status");
+  }
 
   const where = {
     instituteId,
 
-    ...(status === "ACTIVE" && {
+    ...(normalizedStatus === "ACTIVE" && {
       isActive: true,
     }),
 
-    ...(status === "INACTIVE" && {
+    ...(normalizedStatus === "INACTIVE" && {
       isActive: false,
     }),
-
-    ...(courseId && {
-      courseId: Number(courseId),
-    }),
-
-    ...(search && {
-      OR: [
-        {
-          name: {
-            contains: search,
-          },
-        },
-        {
-          course: {
-            name: {
-              contains: search,
-            },
-          },
-        },
-      ],
-    }),
   };
+
+  if (
+    courseId !== undefined &&
+    courseId !== "" &&
+    String(courseId).toUpperCase() !== "ALL"
+  ) {
+    where.courseId = validateId(courseId, "course ID");
+  }
+
+  if (searchTerm) {
+    where.OR = [
+      {
+        name: {
+          contains: searchTerm,
+        },
+      },
+      {
+        description: {
+          contains: searchTerm,
+        },
+      },
+      {
+        course: {
+          name: {
+            contains: searchTerm,
+          },
+        },
+      },
+    ];
+  }
 
   const [batches, total] = await Promise.all([
     prisma.batch.findMany({
       where,
-      include: {
-        course: {
-          select: {
-            id: true,
-            name: true,
-            fees: true,
-          },
-        },
-        _count: {
-          select: {
-            students: true,
-          },
-        },
-      },
+      include: batchInclude,
       orderBy: {
         createdAt: "desc",
       },
@@ -280,42 +368,37 @@ export const getInstituteBatchesService = async (
 
   return {
     batches,
+
     pagination: {
       total,
       page: currentPage,
       limit: pageSize,
       totalPages: Math.ceil(total / pageSize),
     },
+
+    available: true,
+    message: "Batches fetched successfully",
   };
 };
 
-// GET BATCH BY ID
+/* ===================== GET BATCH BY ID ===================== */
+
 export const getInstituteBatchByIdService = async (
   instituteId,
   batchId
 ) => {
+  const institute = await verifyInstitute(instituteId);
+
+  instituteId = institute.id;
+
+  const id = validateId(batchId, "batch ID");
+
   const batch = await prisma.batch.findFirst({
     where: {
-      id: Number(batchId),
+      id,
       instituteId,
     },
-    include: {
-      course: true,
-      students: {
-        select: {
-          id: true,
-          admissionNumber: true,
-          name: true,
-          phone: true,
-          status: true,
-        },
-      },
-      _count: {
-        select: {
-          students: true,
-        },
-      },
-    },
+    include: batchInclude,
   });
 
   if (!batch) {
@@ -325,13 +408,18 @@ export const getInstituteBatchByIdService = async (
   return batch;
 };
 
-// UPDATE BATCH
+/* ===================== UPDATE BATCH ===================== */
+
 export const updateInstituteBatchService = async (
   instituteId,
   batchId,
   data
 ) => {
-  const id = Number(batchId);
+  const institute = await verifyInstitute(instituteId);
+
+  instituteId = institute.id;
+
+  const id = validateId(batchId, "batch ID");
 
   const existingBatch = await prisma.batch.findFirst({
     where: {
@@ -348,66 +436,61 @@ export const updateInstituteBatchService = async (
 
   const updateData = {};
 
-  if (data.name !== undefined) {
-    updateData.name = data.name.trim();
-  }
-
   if (data.courseId !== undefined) {
-    const courseId = Number(data.courseId);
+    const courseId = validateId(
+      data.courseId,
+      "course ID"
+    );
 
-    await getInstituteCourse(instituteId, courseId);
+    const course = await verifyCourse(
+      instituteId,
+      courseId
+    );
+
+    if (!course.isActive) {
+      throw ApiError.badRequest(
+        "Cannot assign batch to an inactive course"
+      );
+    }
 
     updateData.courseId = courseId;
   }
 
-  if (data.startDate !== undefined) {
-    updateData.startDate = data.startDate
-      ? new Date(data.startDate)
-      : null;
-  }
-
-  if (data.endDate !== undefined) {
-    updateData.endDate = data.endDate
-      ? new Date(data.endDate)
-      : null;
-  }
-
-  if (data.startTime !== undefined) {
-    updateData.startTime = data.startTime || null;
-  }
-
-  if (data.endTime !== undefined) {
-    updateData.endTime = data.endTime || null;
-  }
-
-  if (data.days !== undefined) {
-    updateData.days = data.days;
-  }
-
-  if (data.maxStudents !== undefined) {
-    updateData.maxStudents = Number(data.maxStudents);
+  if (data.name !== undefined) {
+    updateData.name = data.name.trim();
   }
 
   if (data.description !== undefined) {
-    updateData.description = data.description?.trim() || null;
+    updateData.description =
+      data.description?.trim() || null;
   }
 
-  const nextCourseId = updateData.courseId ?? existingBatch.courseId;
-  const nextName = updateData.name ?? existingBatch.name;
-
-  const duplicateBatch = await prisma.batch.findFirst({
-    where: {
-      instituteId,
-      courseId: nextCourseId,
-      name: nextName,
-      NOT: { id },
-    },
-  });
-
-  if (duplicateBatch) {
-    throw ApiError.conflict(
-      "A batch with this name already exists for this course"
+  if (data.startDate !== undefined) {
+    updateData.startDate = parseDate(
+      data.startDate,
+      "start date"
     );
+  }
+
+  if (data.endDate !== undefined) {
+    updateData.endDate = parseDate(
+      data.endDate,
+      "end date"
+    );
+  }
+
+  if (data.startTime !== undefined) {
+    updateData.startTime =
+      data.startTime?.trim() || null;
+  }
+
+  if (data.endTime !== undefined) {
+    updateData.endTime =
+      data.endTime?.trim() || null;
+  }
+
+  if (data.capacity !== undefined) {
+    updateData.capacity = Number(data.capacity);
   }
 
   const finalStartDate =
@@ -423,50 +506,91 @@ export const updateInstituteBatchService = async (
   if (
     finalStartDate &&
     finalEndDate &&
-    finalEndDate <= finalStartDate
+    finalEndDate < finalStartDate
   ) {
     throw ApiError.badRequest(
-      "End date must be after start date"
+      "End date cannot be before start date"
     );
   }
 
-  return prisma.$transaction(async (tx) => {
-    const batch = await tx.batch.update({
-      where: { id },
-      data: updateData,
-      include: {
-        course: {
-          select: {
-            id: true,
-            name: true,
-            fees: true,
-          },
-        },
-      },
-    });
+  const finalName =
+    updateData.name ?? existingBatch.name;
 
-    await createAuditLog(
-      tx,
+  const finalCourseId =
+    updateData.courseId ?? existingBatch.courseId;
+
+  const duplicate = await prisma.batch.findFirst({
+    where: {
       instituteId,
-      "BATCH_UPDATED",
-      id,
-      `Batch ${batch.name} updated`
-    );
-
-    return batch;
+      courseId: finalCourseId,
+      name: finalName,
+      NOT: {
+        id,
+      },
+    },
   });
+
+  if (duplicate) {
+    throw ApiError.conflict(
+      "A batch with this name already exists in this course"
+    );
+  }
+
+  if (Object.keys(updateData).length === 0) {
+    throw ApiError.badRequest(
+      "No valid fields provided for update"
+    );
+  }
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const batch = await tx.batch.update({
+        where: {
+          id,
+          instituteId,
+        },
+        data: updateData,
+        include: batchInclude,
+      });
+
+      await createAuditLog(
+        tx,
+        instituteId,
+        "BATCH_UPDATED",
+        batch.id,
+        `Batch ${batch.name} updated`
+      );
+
+      return batch;
+    });
+  } catch (error) {
+    if (error.code === "P2002") {
+      throw ApiError.conflict(
+        "A batch with this name already exists in this course"
+      );
+    }
+
+    throw error;
+  }
 };
 
-// ACTIVATE / DEACTIVATE BATCH
+/* ===================== UPDATE BATCH STATUS ===================== */
+
 export const updateInstituteBatchStatusService = async (
   instituteId,
   batchId,
   isActive
 ) => {
-  const id = Number(batchId);
+  const institute = await verifyInstitute(instituteId);
+
+  instituteId = institute.id;
+
+  const id = validateId(batchId, "batch ID");
 
   if (typeof isActive !== "boolean") {
-    throw ApiError.badRequest("isActive must be true or false");
+    throw ApiError.badRequest(
+      "isActive must be true or false"
+    );
   }
 
   const existingBatch = await prisma.batch.findFirst({
@@ -474,25 +598,43 @@ export const updateInstituteBatchStatusService = async (
       id,
       instituteId,
     },
+    include: batchInclude,
   });
 
   if (!existingBatch) {
     throw ApiError.notFound("Batch not found");
   }
 
+  if (isActive && !existingBatch.course.isActive) {
+    throw ApiError.badRequest(
+      "Cannot activate a batch belonging to an inactive course"
+    );
+  }
+
+  if (existingBatch.isActive === isActive) {
+    return existingBatch;
+  }
+
   return prisma.$transaction(async (tx) => {
     const batch = await tx.batch.update({
-      where: { id },
-      data: { isActive },
+      where: {
+        id,
+        instituteId,
+      },
+      data: {
+        isActive,
+      },
+      include: batchInclude,
     });
 
     await createAuditLog(
       tx,
       instituteId,
-      isActive ? "BATCH_ACTIVATED" : "BATCH_DEACTIVATED",
-      id,
-      `Batch ${batch.name} ${
-        isActive ? "activated" : "deactivated"
+      isActive
+        ? "BATCH_ACTIVATED"
+        : "BATCH_DEACTIVATED",
+      batch.id,
+      `Batch ${batch.name} ${isActive ? "activated" : "deactivated"
       }`
     );
 

@@ -105,6 +105,8 @@ model Institute {
   auditLogs            AuditLog[]
   supportTickets       SupportTicket[]
   settings             InstituteSetting?
+  courses              Course[]
+  batches              Batch[]
 
   @@index([status])
   @@index([name])
@@ -451,4 +453,49 @@ model InstituteSetting {
   institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
 
   @@map("institute_settings")
+}
+
+model Course {
+  id          Int      @id @default(autoincrement())
+  instituteId Int      @map("institute_id")
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  duration    Int
+  fees        Decimal  @db.Decimal(10, 2)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  batches   Batch[]
+
+  @@unique([instituteId, name])
+  @@index([instituteId, isActive])
+  @@map("courses")
+}
+
+model Batch {
+  id          Int       @id @default(autoincrement())
+  instituteId Int       @map("institute_id")
+  courseId    Int       @map("course_id")
+  name        String    @db.VarChar(100)
+  description String?   @db.Text
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+  startTime   String?   @map("start_time")
+  endTime     String?   @map("end_time")
+  capacity    Int       @default(30)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([instituteId, courseId, name])
+  @@index([instituteId])
+  @@index([courseId])
+  @@index([isActive])
+  @@map("batches")
 }

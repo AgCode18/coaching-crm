@@ -7,7 +7,11 @@ import {
 } from "../services/instituteCourse.service.js";
 
 // CREATE COURSE
-export const createInstituteCourse = async (req, res, next) => {
+export const createInstituteCourse = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const userId = Number(req.user.id);
@@ -15,7 +19,7 @@ export const createInstituteCourse = async (req, res, next) => {
     const course = await createInstituteCourseService(
       instituteId,
       req.body,
-      userId,
+      userId
     );
 
     return res.status(201).json({
@@ -29,17 +33,25 @@ export const createInstituteCourse = async (req, res, next) => {
 };
 
 // GET ALL COURSES
-export const getInstituteCourses = async (req, res, next) => {
+export const getInstituteCourses = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
 
-    const result = await getInstituteCoursesService(instituteId, req.query);
+    const result = await getInstituteCoursesService(
+      instituteId,
+      req.query
+    );
 
     return res.status(200).json({
       success: true,
       message: "Courses fetched successfully",
       data: result.courses,
       pagination: result.pagination,
+      available: true,
     });
   } catch (error) {
     next(error);
@@ -47,12 +59,19 @@ export const getInstituteCourses = async (req, res, next) => {
 };
 
 // GET COURSE BY ID
-export const getInstituteCourseById = async (req, res, next) => {
+export const getInstituteCourseById = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const courseId = Number(req.params.id);
 
-    const course = await getInstituteCourseByIdService(instituteId, courseId);
+    const course = await getInstituteCourseByIdService(
+      instituteId,
+      courseId
+    );
 
     return res.status(200).json({
       success: true,
@@ -65,7 +84,11 @@ export const getInstituteCourseById = async (req, res, next) => {
 };
 
 // UPDATE COURSE
-export const updateInstituteCourse = async (req, res, next) => {
+export const updateInstituteCourse = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const courseId = Number(req.params.id);
@@ -73,7 +96,7 @@ export const updateInstituteCourse = async (req, res, next) => {
     const course = await updateInstituteCourseService(
       instituteId,
       courseId,
-      req.body,
+      req.body
     );
 
     return res.status(200).json({
@@ -87,21 +110,27 @@ export const updateInstituteCourse = async (req, res, next) => {
 };
 
 // UPDATE COURSE STATUS
-export const updateInstituteCourseStatus = async (req, res, next) => {
+export const updateInstituteCourseStatus = async (
+  req,
+  res,
+  next
+) => {
   try {
     const instituteId = Number(req.user.instituteId);
     const courseId = Number(req.params.id);
+
     const { isActive } = req.body;
 
     const course = await updateInstituteCourseStatusService(
       instituteId,
       courseId,
-      isActive,
+      isActive
     );
 
     return res.status(200).json({
       success: true,
-      message: `Course ${isActive ? "activated" : "deactivated"} successfully`,
+      message: `Course ${isActive ? "activated" : "deactivated"
+        } successfully`,
       data: course,
     });
   } catch (error) {
