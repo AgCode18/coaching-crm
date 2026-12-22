@@ -4,6 +4,7 @@ import {
   getInstituteStudentByIdService,
   updateInstituteStudentService,
   updateInstituteStudentStatusService,
+  deleteInstituteStudentService,
 } from "../services/instituteStudent.service.js";
 
 // --------------------------------------------------
@@ -52,16 +53,10 @@ export const getInstituteStudents = async (
 
     return res.status(200).json({
       success: true,
-
-      message:
-        result.message || "Students fetched successfully",
-
+      message: "Students fetched successfully",
       data: result.students,
-
       pagination: result.pagination,
-
       summary: result.summary,
-
       available: result.available ?? true,
     });
   } catch (error) {
@@ -180,6 +175,44 @@ export const updateInstituteStudentStatus = async (
       success: true,
       message: "Student status updated successfully",
       data: student,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// --------------------------------------------------
+// Delete Student
+// --------------------------------------------------
+
+export const deleteInstituteStudent = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const instituteId = Number(req.user.instituteId);
+    const studentId = Number(req.params.id);
+
+    if (
+      !Number.isSafeInteger(studentId) ||
+      studentId <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid student ID",
+      });
+    }
+
+    const result = await deleteInstituteStudentService(
+      instituteId,
+      studentId
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Student deleted successfully",
+      data: result,
     });
   } catch (error) {
     next(error);

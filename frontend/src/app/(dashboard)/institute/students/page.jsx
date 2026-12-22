@@ -49,9 +49,8 @@ function StatusBadge({ status }) {
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-        styles[status] || "bg-gray-100 text-gray-600"
-      }`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${styles[status] || "bg-gray-100 text-gray-600"
+        }`}
     >
       {status || "UNKNOWN"}
     </span>
@@ -66,6 +65,7 @@ function StudentModal({
   student,
   courses,
   batches,
+  error,
 }) {
   const [form, setForm] = useState(initialForm);
 
@@ -75,21 +75,21 @@ function StudentModal({
     setForm(
       student
         ? {
-            admissionNumber: student.admissionNumber || "",
-            name: student.name || "",
-            email: student.email || "",
-            phone: student.phone || "",
-            gender: student.gender || "",
-            dateOfBirth: student.dateOfBirth
-              ? new Date(student.dateOfBirth).toISOString().slice(0, 10)
-              : "",
-            guardianName: student.guardianName || "",
-            guardianPhone: student.guardianPhone || "",
-            address: student.address || "",
-            courseId: student.courseId ? String(student.courseId) : "",
-            batchId: student.batchId ? String(student.batchId) : "",
-            status: student.status || "ACTIVE",
-          }
+          admissionNumber: student.admissionNumber || "",
+          name: student.name || "",
+          email: student.email || "",
+          phone: student.phone || "",
+          gender: student.gender || "",
+          dateOfBirth: student.dateOfBirth
+            ? new Date(student.dateOfBirth).toISOString().slice(0, 10)
+            : "",
+          guardianName: student.guardianName || "",
+          guardianPhone: student.guardianPhone || "",
+          address: student.address || "",
+          courseId: student.courseId ? String(student.courseId) : "",
+          batchId: student.batchId ? String(student.batchId) : "",
+          status: student.status || "ACTIVE",
+        }
         : initialForm,
     );
   }, [student, open]);
@@ -115,11 +115,18 @@ function StudentModal({
     e.preventDefault();
 
     const payload = {
-      ...form,
-      courseId: form.courseId || null,
-      batchId: form.batchId || null,
+      admissionNumber: form.admissionNumber.trim() || undefined,
+      name: form.name.trim(),
+      phone: form.phone.trim(),
       email: form.email.trim() || null,
+      gender: form.gender || null,
       dateOfBirth: form.dateOfBirth || null,
+      guardianName: form.guardianName.trim() || null,
+      guardianPhone: form.guardianPhone.trim() || null,
+      address: form.address.trim() || null,
+      courseId: form.courseId ? Number(form.courseId) : null,
+      batchId: form.batchId ? Number(form.batchId) : null,
+      status: form.status || "ACTIVE",
     };
 
     onSubmit(payload);
@@ -148,6 +155,11 @@ function StudentModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5 p-5">
+          {error && (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
           <div>
             <h3 className="mb-3 text-sm font-semibold text-gray-800">
               Personal Information
@@ -156,16 +168,16 @@ function StudentModal({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Admission Number *
+                  Admission Number {student ? "*" : "(Optional)"}
                 </label>
                 <input
                   name="admissionNumber"
                   value={form.admissionNumber}
                   onChange={handleChange}
-                  required
+                  required={Boolean(student)}
                   maxLength={50}
                   className={inputClass}
-                  placeholder="e.g. ADM-001"
+                  placeholder="Auto-generated if left empty"
                 />
               </div>
 
@@ -407,6 +419,8 @@ export default function InstituteStudentsPage() {
     limit: 10,
   });
 
+  const [summary, setSummary] = useState({ total: 0, active: 0, inactive: 0, completed: 0, dropped: 0 });
+
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
 
@@ -453,10 +467,10 @@ export default function InstituteStudentsPage() {
       const response = await instituteStudentService.getStudents({
         page,
         limit: 10,
-        search,
-        status,
-        gender,
-        courseId,
+        search: search.trim() || undefined,
+        status: status || undefined,
+        gender: gender || undefined,
+        courseId: courseId || undefined,
       });
 
       const data = response?.data ?? response;
@@ -465,13 +479,15 @@ export default function InstituteStudentsPage() {
         Array.isArray(data) ? data : data?.students || data?.items || [],
       );
 
+      setSummary(response?.summary ?? data?.summary ?? { total: 0, active: 0, inactive: 0, completed: 0, dropped: 0 });
+
       setPagination(
         response?.pagination ||
-          data?.pagination || {
-            total: 0,
-            totalPages: 1,
-            limit: 10,
-          },
+        data?.pagination || {
+          total: 0,
+          totalPages: 1,
+          limit: 10,
+        },
       );
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load students.");
@@ -517,7 +533,11 @@ export default function InstituteStudentsPage() {
       setModalOpen(false);
       setSelectedStudent(null);
 
-      await fetchStudents();
+      if (!selectedStudent && page !== 1) {
+        setPage(1);
+      } else {
+        await fetchStudents();
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Failed to save student.");
     } finally {
@@ -529,8 +549,7 @@ export default function InstituteStudentsPage() {
     const nextStatus = student.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
 
     const confirmed = window.confirm(
-      `Are you sure you want to ${
-        nextStatus === "ACTIVE" ? "activate" : "deactivate"
+      `Are you sure you want to ${nextStatus === "ACTIVE" ? "activate" : "deactivate"
       } ${student.name}?`,
     );
 
@@ -595,7 +614,7 @@ export default function InstituteStudentsPage() {
             <div>
               <p className="text-sm text-gray-500">Total Students</p>
               <h3 className="mt-2 text-2xl font-bold text-gray-900">
-                {pagination.total ?? students.length}
+                {summary.total}
               </h3>
             </div>
             <Users size={26} className="text-blue-600" />
@@ -605,9 +624,9 @@ export default function InstituteStudentsPage() {
         <div className="rounded-xl border border-gray-200 bg-white p-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-500">Active on Page</p>
+              <p className="text-sm text-gray-500">Active Students</p>
               <h3 className="mt-2 text-2xl font-bold text-green-600">
-                {students.filter((s) => s.status === "ACTIVE").length}
+                {summary.active}
               </h3>
             </div>
             <UserCheck size={26} className="text-green-600" />
@@ -814,11 +833,10 @@ export default function InstituteStudentsPage() {
                               ? "Deactivate"
                               : "Activate"
                           }
-                          className={`rounded-lg border p-2 ${
-                            student.status === "ACTIVE"
+                          className={`rounded-lg border p-2 ${student.status === "ACTIVE"
                               ? "border-red-100 text-red-600 hover:bg-red-50"
                               : "border-green-100 text-green-600 hover:bg-green-50"
-                          }`}
+                            }`}
                         >
                           {student.status === "ACTIVE" ? (
                             <UserX size={16} />
@@ -877,6 +895,7 @@ export default function InstituteStudentsPage() {
         student={selectedStudent}
         courses={courses}
         batches={batches}
+        error={error}
       />
     </div>
   );
