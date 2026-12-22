@@ -33,15 +33,14 @@ const SECTIONS = [
         title: "Overview",
         items: [
             { label: "Dashboard", href: "/institute/dashboard", icon: LayoutDashboard },
-            { label: "Analytics", href: "/institute/reports", icon: BarChart3 },
+            { label: "Courses", href: "/institute/courses", icon: BookOpen },
             { label: "Batches", href: "/institute/batches", icon: Layers },
         ],
     },
     {
         title: "Academics",
         items: [
-            { label: "Students", href: "/institute/students", icon: Users, badge: "12" },
-            { label: "Courses", href: "/institute/courses", icon: BookOpen },
+            { label: "Students", href: "/institute/students", icon: Users, badge: "12" },            
             { label: "Staff", href: "/institute/staff", icon: UserCheck },
             {
                 label: "Attendance",
