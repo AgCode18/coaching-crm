@@ -82,7 +82,9 @@ export const createNotificationService = async (data, superAdminId) => {
     }
 
     const institutes = await tx.institute.findMany({
-      where: instituteId ? { id: instituteId } : { status: "ACTIVE" },
+      where: instituteId
+        ? { id: instituteId }
+        : { status: "ACTIVE" },
       select: { id: true },
     });
 
@@ -96,6 +98,7 @@ export const createNotificationService = async (data, superAdminId) => {
         targetType,
         instituteId,
         createdById: Number(superAdminId),
+        isActive: true,
       },
     });
 
@@ -112,7 +115,10 @@ export const createNotificationService = async (data, superAdminId) => {
         superAdminId: Number(superAdminId),
         action: "PLATFORM_NOTIFICATION_CREATED",
         entityType: "PlatformNotification",
-        entityId: String(notification.id),
+
+        // Prisma Int field: do not convert to String
+        entityId: notification.id,
+
         description: `Notification "${notification.title}" was sent to ${institutes.length} institute(s).`,
       },
     });
@@ -256,7 +262,7 @@ export const updateNotificationStatusService = async (
           ? "PLATFORM_NOTIFICATION_ACTIVATED"
           : "PLATFORM_NOTIFICATION_DEACTIVATED",
         entityType: "PlatformNotification",
-        entityId: String(notificationId),
+        entityId: notificationId,
         description: `Notification "${updated.title}" was ${isActive ? "activated" : "deactivated"}.`,
       },
     });
@@ -291,7 +297,7 @@ export const deleteNotificationService = async (id, superAdminId) => {
         superAdminId: Number(superAdminId),
         action: "PLATFORM_NOTIFICATION_DELETED",
         entityType: "PlatformNotification",
-        entityId: String(notificationId),
+        entityId: notificationId,
         description: `Notification "${existing.title}" was deleted.`,
       },
     });

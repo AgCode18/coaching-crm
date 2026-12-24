@@ -111,6 +111,8 @@ model Institute {
   createdAt              DateTime                @default(now()) @map("created_at")
   updatedAt              DateTime                @updatedAt @map("updated_at")
 
+  attendances Attendance[]
+
   users                User[]
   subscriptions        Subscription[]
   subscriptionPayments SubscriptionPayment[]
@@ -144,7 +146,8 @@ model User {
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  institute         Institute    @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  markedAttendances Attendance[]
 
   @@unique([instituteId, email])
   @@index([instituteId, role])
@@ -490,25 +493,26 @@ model Course {
 }
 
 model Batch {
-  id          Int       @id @default(autoincrement())
-  instituteId Int       @map("institute_id")
-  courseId    Int       @map("course_id")
-  name        String    @db.VarChar(100)
-  description String?   @db.Text
-  startDate   DateTime? @map("start_date")
-  endDate     DateTime? @map("end_date")
-  startTime   String?   @map("start_time")
-  endTime     String?   @map("end_time")
-  capacity    Int       @default(30)
-  isActive    Boolean   @default(true) @map("is_active")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  id          Int          @id @default(autoincrement())
+  instituteId Int          @map("institute_id")
+  courseId    Int          @map("course_id")
+  name        String       @db.VarChar(100)
+  description String?      @db.Text
+  startDate   DateTime?    @map("start_date")
+  endDate     DateTime?    @map("end_date")
+  startTime   String?      @map("start_time")
+  endTime     String?      @map("end_time")
+  capacity    Int          @default(30)
+  isActive    Boolean      @default(true) @map("is_active")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  attendances Attendance[]
 
   students Student[]
 
   institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
 
-  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([instituteId, courseId, name])
   @@index([instituteId])
@@ -536,6 +540,7 @@ model Student {
   alternatePhone String?        @map("alternate_phone") @db.VarChar(20)
   gender         StudentGender?
   dateOfBirth    DateTime?      @map("date_of_birth")
+  attendances    Attendance[]
 
   // Parent / Guardian Details
   fatherName    String? @map("father_name") @db.VarChar(150)
@@ -562,7 +567,7 @@ model Student {
 
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
-  batch Batch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  batch       Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
 
   @@unique([instituteId, admissionNumber])
   @@index([instituteId, status])
@@ -571,4 +576,35 @@ model Student {
   @@index([batchId])
   @@index([admissionDate])
   @@map("students")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  LEAVE
+}
+
+model Attendance {
+  id          Int              @id @default(autoincrement())
+  instituteId Int              @map("institute_id")
+  studentId   Int              @map("student_id")
+  batchId     Int              @map("batch_id")
+  date        DateTime         @db.Date
+  status      AttendanceStatus
+  remarks     String?          @db.Text
+  markedById  Int              @map("marked_by_id")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  batch     Batch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  markedBy  User      @relation(fields: [markedById], references: [id], onDelete: Restrict)
+
+  @@unique([instituteId, studentId, batchId, date])
+  @@index([instituteId, batchId, date])
+  @@index([instituteId, studentId, date])
+  @@index([markedById])
+  @@map("attendances")
 }
