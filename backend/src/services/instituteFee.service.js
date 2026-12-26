@@ -46,7 +46,7 @@ const createAuditLog = async (
       instituteId,
       action,
       entityType: "STUDENT_FEE",
-      entityId: String(entityId),
+      entityId: Number(entityId),
       description,
     },
   });

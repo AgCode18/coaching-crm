@@ -164,7 +164,7 @@ export default function SuperAdminSidebar({ mobileOpen, onClose }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-6">
+        <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-6 sidebar-scrollbar-hidden">
           {navigationGroups.map((group) => (
             <div key={group.title}>
               <p className="mb-3 px-3 text-[10px] font-bold tracking-[1.5px] text-slate-500">

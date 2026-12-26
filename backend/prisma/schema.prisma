@@ -123,6 +123,7 @@ model Institute {
   courses              Course[]
   batches              Batch[]
   students             Student[]
+  studentFees          StudentFee[]
 
   @@index([status])
   @@index([name])
@@ -512,7 +513,7 @@ model Batch {
 
   institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
 
-  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([instituteId, courseId, name])
   @@index([instituteId])
@@ -568,6 +569,7 @@ model Student {
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   batch       Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  studentFees StudentFee[]
 
   @@unique([instituteId, admissionNumber])
   @@index([instituteId, status])
@@ -607,4 +609,36 @@ model Attendance {
   @@index([instituteId, studentId, date])
   @@index([markedById])
   @@map("attendances")
+}
+
+enum StudentFeeStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+}
+
+model StudentFee {
+  id            Int              @id @default(autoincrement())
+  instituteId   Int              @map("institute_id")
+  studentId     Int              @map("student_id")
+  feeTitle      String           @map("fee_title") @db.VarChar(150)
+  totalAmount   Decimal          @map("total_amount") @db.Decimal(10, 2)
+  discount      Decimal          @default(0) @db.Decimal(10, 2)
+  finalAmount   Decimal          @map("final_amount") @db.Decimal(10, 2)
+  paidAmount    Decimal          @default(0) @map("paid_amount") @db.Decimal(10, 2)
+  pendingAmount Decimal          @map("pending_amount") @db.Decimal(10, 2)
+  dueDate       DateTime?        @map("due_date") @db.Date
+  description   String?          @db.Text
+  status        StudentFeeStatus @default(PENDING)
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([instituteId, status])
+  @@index([instituteId, studentId])
+  @@index([dueDate])
+  @@map("student_fees")
 }
