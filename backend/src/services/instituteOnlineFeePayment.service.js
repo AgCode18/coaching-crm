@@ -169,7 +169,7 @@ export const createInstituteOnlineFeePaymentOrderService = async (
         instituteId: parsedInstituteId,
         action: "ONLINE_FEE_PAYMENT_ORDER_CREATED",
         entityType: "FeePayment",
-        entityId: String(paymentRecord.id),
+        entityId: paymentRecord.id,
         description: `Admin ${admin.name} initiated an online fee payment order of INR ${paymentAmount} for student ${studentId}.`,
       },
     });
@@ -400,7 +400,7 @@ export const verifyInstituteOnlineFeePaymentService = async (
           instituteId: parsedInstituteId,
           action: "ONLINE_FEE_PAYMENT_SUCCESS",
           entityType: "FeePayment",
-          entityId: String(updatedPayment.id),
+          entityId: updatedPayment.id,
           description: `Admin ${admin.name} verified online fee payment of INR ${verifiedAmount} for student ${currentPayment.studentId}.`,
         },
       });
@@ -618,7 +618,7 @@ export const markInstituteOnlineFeePaymentFailedService = async (
       instituteId: parsedInstituteId,
       action: "ONLINE_FEE_PAYMENT_FAILED",
       entityType: "FeePayment",
-      entityId: String(parsedPaymentRecordId),
+      entityId: parsedPaymentRecordId,
       description:
         "Online fee payment marked as failed after confirming all Razorpay payment attempts had failed.",
     },

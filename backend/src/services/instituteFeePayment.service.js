@@ -124,7 +124,7 @@ export const createInstituteFeePaymentService = async (
           instituteId,
           action: "FEE_PAYMENT_COLLECTED",
           entityType: "FeePayment",
-          entityId: String(payment.id),
+          entityId: payment.id,
           description: `Payment of ₹${amount} collected for student ${fee.student.name}. Receipt: ${payment.receiptNumber}`,
         },
       });

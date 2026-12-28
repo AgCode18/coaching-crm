@@ -41,6 +41,7 @@ export const createAdminOnlineFeePaymentOrder = async (req, res) => {
 
     const data = await createAdminOnlineFeePaymentOrderService(
       instituteId,
+      req.user.id,
       studentFeeId,
       amount,
     );
@@ -69,6 +70,7 @@ export const verifyAdminOnlineFeePayment = async (req, res) => {
 
     const data = await verifyAdminOnlineFeePaymentService(
       instituteId,
+      req.user.id,
       req.body,
     );
 
@@ -99,6 +101,7 @@ export const markAdminOnlineFeePaymentFailed = async (req, res) => {
 
     const data = await markAdminOnlineFeePaymentFailedService(
       instituteId,
+      req.user.id,
       paymentRecordId,
     );
 

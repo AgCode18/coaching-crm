@@ -412,7 +412,7 @@ export default function InstituteFeesPage() {
       );
 
       setPagination(
-        feeData?.pagination || {
+        feesResponse?.pagination || feeData?.pagination || {
           page,
           total: Array.isArray(feeData) ? feeData.length : 0,
           totalPages: 1,
@@ -445,7 +445,9 @@ export default function InstituteFeesPage() {
     },
     {
       title: "Collected Amount",
-      value: formatCurrency(summary.collectedAmount ?? summary.paidAmount ?? 0),
+      value: formatCurrency(
+        summary.collectedAmount ?? summary.totalCollected ?? summary.paidAmount ?? 0,
+      ),
       subtitle: "Total amount received",
       icon: Wallet,
       color: "green",
@@ -460,7 +462,7 @@ export default function InstituteFeesPage() {
     {
       title: "Overdue Fees",
       value: formatCurrency(summary.overdueAmount ?? summary.totalOverdue ?? 0),
-      subtitle: `${summary.overdueCount ?? 0} overdue records`,
+      subtitle: `${summary.overdueCount ?? summary.overdueRecords ?? 0} overdue records`,
       icon: AlertCircle,
       color: "red",
     },

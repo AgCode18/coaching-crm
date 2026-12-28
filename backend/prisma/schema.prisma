@@ -124,6 +124,9 @@ model Institute {
   batches              Batch[]
   students             Student[]
   studentFees          StudentFee[]
+  feePayments          FeePayment[]
+  expenses             Expense[]
+  expenseCategories    ExpenseCategory[]
 
   @@index([status])
   @@index([name])
@@ -149,6 +152,8 @@ model User {
 
   institute         Institute    @relation(fields: [instituteId], references: [id], onDelete: Cascade)
   markedAttendances Attendance[]
+  collectedFeePayments FeePayment[]
+  createdExpenses Expense[]
 
   @@unique([instituteId, email])
   @@index([instituteId, role])
@@ -570,6 +575,7 @@ model Student {
 
   batch       Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
   studentFees StudentFee[]
+  feePayments FeePayment[]
 
   @@unique([instituteId, admissionNumber])
   @@index([instituteId, status])
@@ -611,11 +617,79 @@ model Attendance {
   @@map("attendances")
 }
 
+model FeePayment {
+  id            Int           @id @default(autoincrement())
+  instituteId   Int           @map("institute_id")
+  studentId     Int           @map("student_id")
+  studentFeeId  Int           @map("student_fee_id")
+  amount        Decimal       @db.Decimal(10, 2)
+  paymentMethod String        @map("payment_method") @db.VarChar(30)
+  status        PaymentStatus @default(PENDING)
+  transactionId String?       @map("transaction_id") @db.VarChar(150)
+  receiptNumber String        @unique @map("receipt_number") @db.VarChar(150)
+  notes         String?       @db.Text
+  paidAt        DateTime?     @map("paid_at")
+  collectedById Int?          @map("collected_by_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  institute   Institute  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  student     Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  studentFee  StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Restrict)
+  collectedBy User?      @relation(fields: [collectedById], references: [id], onDelete: SetNull)
+
+  @@index([instituteId, status, paidAt])
+  @@index([studentId])
+  @@index([studentFeeId])
+  @@index([collectedById])
+  @@map("fee_payments")
+}
+
 enum StudentFeeStatus {
   PENDING
   PARTIAL
   PAID
   OVERDUE
+}
+
+model ExpenseCategory {
+  id          Int       @id @default(autoincrement())
+  instituteId Int       @map("institute_id")
+  name        String    @db.VarChar(150)
+  description String?   @db.Text
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  institute   Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  expenses    Expense[]
+
+  @@unique([instituteId, name])
+  @@map("expense_categories")
+}
+
+model Expense {
+  id              Int             @id @default(autoincrement())
+  instituteId     Int             @map("institute_id")
+  categoryId      Int             @map("category_id")
+  title           String          @db.VarChar(200)
+  description     String?         @db.Text
+  amount          Decimal         @db.Decimal(10, 2)
+  paymentMethod   String          @map("payment_method") @db.VarChar(30)
+  expenseDate     DateTime        @map("expense_date") @db.Date
+  referenceNumber String?         @map("reference_number") @db.VarChar(150)
+  vendorName      String?         @map("vendor_name") @db.VarChar(150)
+  notes           String?         @db.Text
+  createdById     Int?            @map("created_by_id")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  institute       Institute       @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  category        ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy       User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([instituteId, expenseDate])
+  @@index([categoryId])
+  @@index([createdById])
+  @@map("expenses")
 }
 
 model StudentFee {
@@ -636,6 +710,7 @@ model StudentFee {
 
   institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
   student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  payments  FeePayment[]
 
   @@index([instituteId, status])
   @@index([instituteId, studentId])

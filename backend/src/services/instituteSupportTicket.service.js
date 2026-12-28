@@ -76,7 +76,7 @@ export const createInstituteSupportTicketService = async (
         instituteId: Number(instituteId),
         action: "SUPPORT_TICKET_CREATED",
         entityType: "SUPPORT_TICKET",
-        entityId: String(ticket.id),
+        entityId: ticket.id,
         description: `Support ticket ${ticket.ticketNumber} created`,
       },
     });
@@ -255,7 +255,7 @@ export const replyInstituteSupportTicketService = async (
         instituteId: Number(instituteId),
         action: "SUPPORT_TICKET_REPLIED",
         entityType: "SUPPORT_TICKET",
-        entityId: String(ticket.id),
+        entityId: ticket.id,
         description: `Institute replied to ticket ${ticket.ticketNumber}`,
       },
     });
@@ -304,7 +304,7 @@ export const closeInstituteSupportTicketService = async (
         instituteId: Number(instituteId),
         action: "SUPPORT_TICKET_CLOSED",
         entityType: "SUPPORT_TICKET",
-        entityId: String(ticket.id),
+        entityId: ticket.id,
         description: `Ticket ${ticket.ticketNumber} closed by institute`,
       },
     });

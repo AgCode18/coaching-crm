@@ -190,7 +190,7 @@ export const updateSupportTicketStatusService = async (
         instituteId: existing.instituteId,
         action: "SUPPORT_TICKET_STATUS_UPDATED",
         entityType: "SupportTicket",
-        entityId: String(ticketId),
+        entityId: ticketId,
         description: `Ticket ${existing.ticketNumber} status changed from ${existing.status} to ${status}.`,
       },
     });
@@ -232,7 +232,7 @@ export const updateSupportTicketPriorityService = async (
         instituteId: existing.instituteId,
         action: "SUPPORT_TICKET_PRIORITY_UPDATED",
         entityType: "SupportTicket",
-        entityId: String(ticketId),
+        entityId: ticketId,
         description: `Ticket ${existing.ticketNumber} priority changed to ${priority}.`,
       },
     });
@@ -280,7 +280,7 @@ export const assignSupportTicketService = async (
         instituteId: existing.instituteId,
         action: "SUPPORT_TICKET_ASSIGNED",
         entityType: "SupportTicket",
-        entityId: String(ticketId),
+        entityId: ticketId,
         description: `Ticket ${existing.ticketNumber} assigned to ${assignee.name}.`,
       },
     });
@@ -329,7 +329,7 @@ export const addSupportTicketReplyService = async (id, data, superAdminId) => {
           ? "SUPPORT_TICKET_INTERNAL_NOTE_ADDED"
           : "SUPPORT_TICKET_REPLY_ADDED",
         entityType: "SupportTicket",
-        entityId: String(ticketId),
+        entityId: ticketId,
         description: `A ${isInternal ? "private note" : "reply"} was added to ticket ${ticket.ticketNumber}.`,
       },
     });

@@ -473,7 +473,14 @@ function CollectPaymentModal({ open, onClose, onCollected }) {
           {error && (
             <div className="flex gap-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
               <AlertCircle size={17} className="mt-0.5 shrink-0" />
-              <p>{error}</p>
+              <div>
+                <p>{error}</p>
+                {error.toLowerCase().includes("razorpay gateway") && (
+                  <Link href="/institute/settings" className="mt-2 inline-block font-semibold underline">
+                    Open Settings, then select Fees to configure Razorpay
+                  </Link>
+                )}
+              </div>
             </div>
           )}
 
@@ -731,7 +738,7 @@ export default function InstituteFeePaymentsPage() {
       );
 
       setPagination(
-        paymentData?.pagination || {
+        paymentResponse?.pagination || paymentData?.pagination || {
           total: Array.isArray(paymentData) ? paymentData.length : 0,
           totalPages: 1,
         },
@@ -778,7 +785,7 @@ export default function InstituteFeePaymentsPage() {
     },
     {
       title: "Successful Payments",
-      value: summary.successCount ?? summary.totalSuccessful ?? 0,
+      value: summary.successCount ?? summary.totalSuccessful ?? summary.totalPayments ?? 0,
       subtitle: "Completed transactions",
       icon: CheckCircle2,
       color: "green",

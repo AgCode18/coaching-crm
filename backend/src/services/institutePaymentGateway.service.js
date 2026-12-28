@@ -157,6 +157,10 @@ export const saveInstitutePaymentGatewayService = async (
     throw ApiError.badRequest("Razorpay Key ID is required");
   }
 
+  if (existingGateway && finalKeyId !== existingGateway.keyId && !keySecret?.trim()) {
+    throw ApiError.badRequest("Enter the matching Key Secret when changing the Key ID");
+  }
+
   validateRazorpayCredentials({
     keyId: finalKeyId,
     keySecret,
@@ -193,7 +197,9 @@ export const saveInstitutePaymentGatewayService = async (
         keySecretEncrypted: encryptedKeySecret,
         webhookSecretEncrypted: encryptedWebhookSecret,
         isTestMode,
-        // Keep the existing activation state on credential updates.
+        ...(finalKeyId !== existingGateway?.keyId || keySecret?.trim()
+          ? { isActive: false }
+          : {}),
       },
     });
 
@@ -205,7 +211,7 @@ export const saveInstitutePaymentGatewayService = async (
           ? "PAYMENT_GATEWAY_UPDATED"
           : "PAYMENT_GATEWAY_CONFIGURED",
         entityType: "PAYMENT_GATEWAY",
-        entityId: String(gateway.id),
+        entityId: gateway.id,
         description: "Institute Razorpay configuration saved",
       },
     });
@@ -262,7 +268,7 @@ export const updateInstitutePaymentGatewayStatusService = async (
           ? "PAYMENT_GATEWAY_ACTIVATED"
           : "PAYMENT_GATEWAY_DEACTIVATED",
         entityType: "PAYMENT_GATEWAY",
-        entityId: String(gateway.id),
+        entityId: gateway.id,
         description: `Institute Razorpay gateway ${
           isActive ? "activated" : "deactivated"
         }`,
@@ -288,8 +294,12 @@ export const getInstituteRazorpayCredentialsService = async (instituteId) => {
     },
   });
 
-  if (!gateway || !gateway.isActive) {
-    throw ApiError.badRequest("Institute Razorpay gateway is not active");
+  if (!gateway) {
+    throw ApiError.badRequest("Institute Razorpay gateway is not configured. Add your Razorpay keys in Settings > Fees.");
+  }
+
+  if (!gateway.isActive) {
+    throw ApiError.badRequest("Institute Razorpay gateway is not active. Activate it in Settings > Fees.");
   }
 
   if (!gateway.keyId || !gateway.keySecretEncrypted) {

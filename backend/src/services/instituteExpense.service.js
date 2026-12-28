@@ -243,7 +243,7 @@ export const createInstituteExpenseService = async (
         instituteId,
         action: "EXPENSE_CREATED",
         entityType: "EXPENSE",
-        entityId: String(expense.id),
+        entityId: expense.id,
         description: `Expense created: ${expense.title}, amount ₹${amount}`,
       },
     });
@@ -467,7 +467,7 @@ export const updateInstituteExpenseService = async (
         instituteId,
         action: "EXPENSE_UPDATED",
         entityType: "EXPENSE",
-        entityId: String(expense.id),
+        entityId: expense.id,
         description: `Expense updated: ${updatedExpense.title}`,
       },
     });
@@ -507,7 +507,7 @@ export const deleteInstituteExpenseService = async (instituteId, expenseId) => {
         instituteId,
         action: "EXPENSE_DELETED",
         entityType: "EXPENSE",
-        entityId: String(expense.id),
+        entityId: expense.id,
         description: `Expense deleted: ${expense.title}`,
       },
     });
@@ -530,6 +530,10 @@ export const getInstituteExpenseSummaryService = async (
     instituteId,
   };
 
+  if (query.categoryId) {
+    where.categoryId = Number(query.categoryId);
+  }
+
   if (query.dateFrom || query.dateTo) {
     where.expenseDate = {};
 
@@ -544,7 +548,13 @@ export const getInstituteExpenseSummaryService = async (
     }
   }
 
-  const [overall, categoryWise, paymentMethodWise] = await Promise.all([
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+  const monthStart = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+  const nextMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 1));
+
+  const [overall, categoryWise, paymentMethodWise, todayTotal, monthTotal] = await Promise.all([
     prisma.expense.aggregate({
       where,
       _sum: {
@@ -576,6 +586,14 @@ export const getInstituteExpenseSummaryService = async (
         id: true,
       },
     }),
+    prisma.expense.aggregate({
+      where: { AND: [where, { expenseDate: { gte: today, lt: tomorrow } }] },
+      _sum: { amount: true },
+    }),
+    prisma.expense.aggregate({
+      where: { AND: [where, { expenseDate: { gte: monthStart, lt: nextMonth } }] },
+      _sum: { amount: true },
+    }),
   ]);
 
   const categoryIds = categoryWise.map((item) => item.categoryId);
@@ -600,6 +618,8 @@ export const getInstituteExpenseSummaryService = async (
   return {
     totalExpense: Number(overall._sum.amount || 0),
     totalTransactions: overall._count.id,
+    todayExpenses: Number(todayTotal._sum.amount || 0),
+    monthlyExpenses: Number(monthTotal._sum.amount || 0),
 
     categoryWise: categoryWise.map((item) => ({
       categoryId: item.categoryId,

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import instituteSettingsService from "@/services/instituteSettingsService";
+import PaymentGatewaySettings from "@/components/institutes/PaymentGatewaySettings";
 
 const tabs = [
   { id: "general", label: "General", icon: Settings },
@@ -581,6 +582,8 @@ export default function InstituteSettingsPage() {
           </div>
 
           {renderActiveSection()}
+
+          {activeTab === "fees" && <PaymentGatewaySettings />}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-6 mt-8">
             <button

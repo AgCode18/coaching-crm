@@ -224,11 +224,6 @@ export const getInstituteFeesService = async (instituteId, query = {}) => {
             phone: true,
           },
         },
-        payments: {
-          orderBy: {
-            createdAt: "desc",
-          },
-        },
       },
       orderBy: {
         createdAt: "desc",
@@ -260,11 +255,7 @@ export const getInstituteFeeByIdService = async (instituteId, feeId) => {
     },
     include: {
       student: true,
-      payments: {
-        orderBy: {
-          createdAt: "desc",
-        },
-      },
+      payments: { orderBy: { createdAt: "desc" } },
     },
   });
 
@@ -376,13 +367,7 @@ export const getInstituteStudentFeeHistoryService = async (
       instituteId,
       studentId: Number(studentId),
     },
-    include: {
-      payments: {
-        orderBy: {
-          createdAt: "desc",
-        },
-      },
-    },
+    include: { payments: { orderBy: { createdAt: "desc" } } },
     orderBy: {
       createdAt: "desc",
     },

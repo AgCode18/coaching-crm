@@ -2,7 +2,7 @@
 import crypto from "crypto";
 
 import prisma from "../config/prisma.js";
-import razorpay from "../config/razorpay.js";
+import { getRazorpayClient } from "../config/razorpay.js";
 
 // Platform Razorpay credentials.
 // Institute student fee payment credentials are not used here.
@@ -55,9 +55,10 @@ export const createInstituteRenewalOrderService = async (
     throw new Error("Invalid institute or subscription ID.");
   }
 
-  if (!razorpay || !PLATFORM_KEY_ID || !PLATFORM_KEY_SECRET) {
+  if (!PLATFORM_KEY_ID || !PLATFORM_KEY_SECRET) {
     throw new Error("Platform payment gateway is not configured.");
   }
+  const razorpay = getRazorpayClient();
 
   const institute = await prisma.institute.findUnique({
     where: { id: numericInstituteId },
@@ -187,7 +188,7 @@ export const createInstituteRenewalOrderService = async (
       instituteId: numericInstituteId,
       action: "SUBSCRIPTION_RENEWAL_ORDER_CREATED",
       entityType: "SubscriptionPayment",
-      entityId: String(payment.id),
+      entityId: payment.id,
       description: "Subscription renewal payment order created.",
     },
   });
@@ -231,9 +232,10 @@ export const verifyInstituteRenewalPaymentService = async (
     throw new Error("Required payment verification details are missing.");
   }
 
-  if (!razorpay || !PLATFORM_KEY_SECRET) {
+  if (!PLATFORM_KEY_SECRET) {
     throw new Error("Platform payment gateway is not configured.");
   }
+  const razorpay = getRazorpayClient();
 
   const paymentRecord = await prisma.subscriptionPayment.findFirst({
     where: {
@@ -409,7 +411,7 @@ export const verifyInstituteRenewalPaymentService = async (
         instituteId: numericInstituteId,
         action: "SUBSCRIPTION_RENEWAL_SUCCESS",
         entityType: "Subscription",
-        entityId: String(subscription.id),
+        entityId: subscription.id,
         description: "Subscription renewed successfully through Razorpay.",
       },
     });

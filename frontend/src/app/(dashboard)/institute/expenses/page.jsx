@@ -135,17 +135,17 @@ export default function InstituteExpensesPage() {
         dateTo: dateTo || undefined,
       };
 
-      const response = unwrap(
-        await instituteExpenseService.getExpenses(params),
-      );
+      const result = await instituteExpenseService.getExpenses(params);
+      const response = unwrap(result);
 
       const records =
+        Array.isArray(response) ? response :
         response.expenses || response.records || response.items || [];
 
       setExpenses(Array.isArray(records) ? records : []);
 
       setPagination(
-        response.pagination || {
+        result.pagination || response.pagination || {
           page,
           limit,
           total: response.total || records.length,
@@ -319,7 +319,7 @@ export default function InstituteExpensesPage() {
       {
         title: "Total Expenses",
         value: formatCurrency(
-          summary.totalExpenses ?? summary.totalAmount ?? summary.total ?? 0,
+          summary.totalExpense ?? summary.totalExpenses ?? summary.totalAmount ?? summary.total ?? 0,
         ),
         icon: Wallet,
         color: "blue",
@@ -347,6 +347,7 @@ export default function InstituteExpensesPage() {
         title: "Total Records",
         value: Number(
           summary.expenseCount ??
+            summary.totalTransactions ??
             summary.totalCount ??
             summary.count ??
             pagination.total ??

@@ -9,6 +9,7 @@ import {
 // Create Razorpay order for an institute admin
 export const createAdminOnlineFeePaymentOrderService = async (
   instituteId,
+  userId,
   studentFeeId,
   amount,
 ) => {
@@ -51,7 +52,7 @@ export const createAdminOnlineFeePaymentOrderService = async (
 
   return createInstituteOnlineFeePaymentOrderService(
     institute,
-    studentFee.studentId,
+    userId,
     studentFee.id,
     paymentAmount,
   );
@@ -60,6 +61,7 @@ export const createAdminOnlineFeePaymentOrderService = async (
 // Verify Razorpay payment for an institute admin
 export const verifyAdminOnlineFeePaymentService = async (
   instituteId,
+  userId,
   paymentData,
 ) => {
   const institute = Number(instituteId);
@@ -87,7 +89,7 @@ export const verifyAdminOnlineFeePaymentService = async (
 
   return verifyInstituteOnlineFeePaymentService(
     institute,
-    payment.studentId,
+    userId,
     paymentData,
   );
 };
@@ -95,6 +97,7 @@ export const verifyAdminOnlineFeePaymentService = async (
 // Mark Razorpay payment as failed
 export const markAdminOnlineFeePaymentFailedService = async (
   instituteId,
+  userId,
   paymentRecordId,
 ) => {
   const institute = Number(instituteId);
@@ -122,7 +125,7 @@ export const markAdminOnlineFeePaymentFailedService = async (
 
   return markInstituteOnlineFeePaymentFailedService(
     institute,
-    payment.studentId,
+    userId,
     payment.id,
   );
 };
