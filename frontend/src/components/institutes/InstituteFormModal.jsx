@@ -1,53 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X, Building2, Loader2 } from "lucide-react";
-
-const initialForm = {
-  name: "",
-  email: "",
-  phone: "",
-  address: "",
-  city: "",
-  state: "",
-  instituteType: "COACHING",
-  ownerName: "",
-  ownerEmail: "",
-};
 
 const inputClass =
   "mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10";
 
-export default function InstituteFormModal({
-  open,
+export default function InstituteFormModal({ open, ...props }) {
+  if (!open) return null;
+
+  return <InstituteForm key={props.institute?.id ?? "create"} {...props} />;
+}
+
+function InstituteForm({
   onClose,
   onSubmit,
   institute = null,
   submitting = false,
 }) {
   const isEdit = Boolean(institute);
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState({
+    name: institute?.name || "",
+    email: institute?.email || "",
+    phone: institute?.phone || "",
+    address: institute?.address || "",
+    city: institute?.city || "",
+    state: institute?.state || "",
+    instituteType: institute?.instituteType || "COACHING",
+    ownerName: "",
+    ownerEmail: "",
+  });
   const [errors, setErrors] = useState({});
-
-  useEffect(() => {
-    if (!open) return;
-
-    setForm({
-      name: institute?.name || "",
-      email: institute?.email || "",
-      phone: institute?.phone || "",
-      address: institute?.address || "",
-      city: institute?.city || "",
-      state: institute?.state || "",
-      instituteType: institute?.instituteType || "COACHING",
-      ownerName: "",
-      ownerEmail: "",
-    });
-
-    setErrors({});
-  }, [open, institute]);
-
-  if (!open) return null;
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -105,7 +88,10 @@ export default function InstituteFormModal({
       instituteType: form.instituteType,
     };
 
-    if (!isEdit) {
+    if (isEdit) {
+      const newPassword = new FormData(event.currentTarget).get("newPassword");
+      if (newPassword) payload.newPassword = newPassword;
+    } else {
       payload.ownerName = form.ownerName.trim();
       payload.ownerEmail = form.ownerEmail.trim().toLowerCase();
     }
@@ -260,6 +246,29 @@ export default function InstituteFormModal({
                 </div>
               </div>
             </div>
+
+            {isEdit && (
+              <div>
+                <label htmlFor="newPassword" className="text-xs font-semibold text-slate-700">
+                  New Password (optional)
+                </label>
+                <input
+                  id="newPassword"
+                  type="password"
+                  name="newPassword"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={72}
+                  placeholder="Enter at least 8 characters"
+                  aria-describedby="owner-password-help"
+                  className={inputClass}
+                />
+                <p id="owner-password-help" className="mt-2 text-xs text-slate-500">
+                  The owner can sign in with their existing owner email and this password.
+                  Leave blank to keep the current password.
+                </p>
+              </div>
+            )}
 
             {!isEdit && (
               <div className="border-t border-slate-100 pt-5">

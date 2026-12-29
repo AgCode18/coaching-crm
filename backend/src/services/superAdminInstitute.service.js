@@ -257,11 +257,33 @@ export const updateInstituteService = async (id, data, superAdminId) => {
     updateData.email = updateData.email.toLowerCase();
   }
 
+  const { newPassword } = data;
+  let hashedPassword;
+  if (newPassword !== undefined && newPassword !== "") {
+    if (typeof newPassword !== "string" || !newPassword.trim() || newPassword.length < 8) {
+      throw new Error("New password must be at least 8 characters and cannot be all spaces.");
+    }
+    if (Buffer.byteLength(newPassword, "utf8") > 72) {
+      throw new Error("New password cannot exceed 72 bytes.");
+    }
+    hashedPassword = await bcrypt.hash(newPassword, 12);
+  }
+
   return prisma.$transaction(async (tx) => {
     const institute = await tx.institute.update({
       where: { id: instituteId },
       data: updateData,
     });
+
+    if (hashedPassword) {
+      const { count } = await tx.user.updateMany({
+        where: { instituteId, role: "OWNER" },
+        data: { password: hashedPassword, mustChangePassword: false },
+      });
+      if (count !== 1) {
+        throw new Error("Password reset requires exactly one institute owner.");
+      }
+    }
 
     await tx.auditLog.create({
       data: {
@@ -271,7 +293,9 @@ export const updateInstituteService = async (id, data, superAdminId) => {
         action: "INSTITUTE_UPDATED",
         entityType: "Institute",
         entityId: institute.id,
-        description: `Updated institute: ${institute.name}`,
+        description: hashedPassword
+          ? `Updated institute and reset owner password: ${institute.name}`
+          : `Updated institute: ${institute.name}`,
       },
     });
 

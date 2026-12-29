@@ -31,6 +31,9 @@ const handleError = (res, error) => {
     "Institute not found.",
     "Invalid institute ID.",
     "Institute name cannot be empty.",
+    "New password must be at least 8 characters and cannot be all spaces.",
+    "New password cannot exceed 72 bytes.",
+    "Password reset requires exactly one institute owner.",
   ];
 
   if (validationMessages.includes(error.message)) {

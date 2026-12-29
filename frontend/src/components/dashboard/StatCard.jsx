@@ -19,7 +19,7 @@ export default function StatCard({
     purple: "bg-purple-50 text-purple-600",
     rose: "bg-rose-50 text-rose-600",
   };
-
+ 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
       <div className="flex items-start justify-between">

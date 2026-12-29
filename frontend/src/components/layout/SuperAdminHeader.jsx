@@ -71,13 +71,6 @@ export default function SuperAdminHeader({ admin, onMenuClick, onLogout }) {
 
       {/* Right section */}
       <div className="relative flex items-center gap-3">
-        <div className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-2 sm:flex">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          <span className="text-xs font-semibold text-emerald-700">
-            System Active
-          </span>
-        </div>
-
         <div className="relative">
           <button
             type="button"
@@ -138,11 +131,6 @@ export default function SuperAdminHeader({ admin, onMenuClick, onLogout }) {
                   </a>
 
                   <div className="my-1 border-t border-slate-100" />
-
-                  <div className="flex items-center gap-3 px-3 py-2 text-xs text-slate-500">
-                    <ShieldCheck size={16} />
-                    Super Admin Account
-                  </div>
 
                   <button
                     type="button"
